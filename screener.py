@@ -5,7 +5,6 @@ Script Name  : screener.py
 Purpose      : Core orchestration -- pulls together fetchers, filters, spread
                analysis, and news export into a single screening pipeline.
                Called by main.py; not intended to be run directly.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================

@@ -4,7 +4,8 @@
 Script Name  : dashboard.py
 Purpose      : Local web dashboard for the Daily Stock Screener. Serves
                dashboard.html and a small JSON API: start / stop a scan, live
-               status, results, news, log tail, and editable settings.
+               status, results, news, log tail, editable settings, and the
+               README text and screenshots for the in-page Documentation.
 Run          : python dashboard.py            (start_dashboard.bat does this)
                python dashboard.py --check    (exit 0 if already running)
                python dashboard.py --stop     (stop a running dashboard)
@@ -18,7 +19,6 @@ Security     : - Reading is open to anyone who can reach the port (your tailnet)
                  arrive from 127.0.0.1.
                - POSTs need an X-Dashboard header (blocks cross-site requests).
 Dependencies : Python standard library + the screener's own modules. No Flask.
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-27)
 ================================================================================
 """
@@ -40,6 +40,9 @@ import settings_schema
 
 BASE_DIR  = config.BASE_DIR
 HTML_FILE = os.path.join(BASE_DIR, 'dashboard.html')
+README_FILE = os.path.join(BASE_DIR, 'README.md')
+DOCS_IMG_DIR = os.path.join(BASE_DIR, 'docs', 'screenshots')
+DOCS_IMG_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
 PID_FILE  = os.path.join(config.RESULTS_DIR, 'dashboard.pid')
 MAX_BODY  = 64 * 1024
 LOCAL_HOSTS = ('localhost', '127.0.0.1', '[::1]', '::1')
@@ -213,6 +216,19 @@ class Handler(BaseHTTPRequestHandler):
                 st['token_required'] = not self._is_direct_local()
                 st['server_time'] = datetime.now().isoformat(timespec='seconds')
                 return self._send(200, st)
+            if path == '/api/docs':                 # README.md, shown in the in-page Documentation section
+                with open(README_FILE, 'r', encoding='utf-8') as fh:
+                    return self._send(200, {'text': fh.read()})
+            if path.startswith('/docs-img/'):       # README screenshots only (plain file name, png/jpg)
+                name = path[len('/docs-img/'):]
+                ext = os.path.splitext(name)[1].lower()
+                if not name or name != os.path.basename(name) or ext not in DOCS_IMG_TYPES:
+                    return self._send(404, {'error': 'Not found'})
+                try:
+                    with open(os.path.join(DOCS_IMG_DIR, name), 'rb') as fh:
+                        return self._send(200, fh.read(), DOCS_IMG_TYPES[ext])
+                except OSError:
+                    return self._send(404, {'error': 'Not found'})
             if path == '/api/results':
                 data = run_state.read_run((q.get('run', ['latest'])[0]))
                 return self._send(200, data) if data else self._send(404, {'error': 'No results yet.'})

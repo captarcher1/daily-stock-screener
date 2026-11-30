@@ -15,7 +15,6 @@ Notes        :
     * The wait re-reads the real clock every few seconds, so a PC sleep or a DST
       change cannot make it overshoot or hang. Stopping a run from the dashboard
       kills the process, so the loop needs no stop flag.
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-28)
 ================================================================================
 """

@@ -6,7 +6,6 @@ Purpose      : Bull put credit spread analysis for qualifying short puts.
                For each short put that passes all filters, finds the best long
                put (same expiry, lower strike) to form a defined-risk spread and
                estimates its probability of profit.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.2   (2026-11-27: strict long-leg checks, conservative credit,
                       probability of profit, return-on-risk ranking)

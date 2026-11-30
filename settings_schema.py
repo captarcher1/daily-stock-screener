@@ -10,7 +10,6 @@ Design       : config.py stays the source of truth for defaults. Edits made in t
                scheduler-launched runs use them. Delete the file (or use "Reset to
                defaults") to go back to config.py.
 Never editable: API keys, e-mail credentials, file paths, URLs, rate limits.
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-27)
 ================================================================================
 """

@@ -5,7 +5,6 @@ Script Name  : notifier.py
 Purpose      : Email notification when the screener finds qualifying candidates.
                Sends a summary of the top N contracts to a configured recipient.
                Uses Python's built-in smtplib — no third-party dependency needed.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================

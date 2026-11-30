@@ -8,7 +8,6 @@ Purpose      : Central configuration for the CSP / Credit Spread Screener.
 Data sources : Finnhub (symbols, quote, earnings, profile, news)
                + CBOE delayed quotes (option chains; yfinance fallback)
                + yfinance (daily candles for volume, SMA, HV / IV-rank proxy).
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================

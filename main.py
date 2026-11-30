@@ -39,7 +39,6 @@ Output files (all dated YYYYMMDD in the script directory):
     master_csp_results.csv          -- cumulative historical log (append-mode)
     logs/csp_screener_YYYYMMDD.log  -- full execution log (logs/ subfolder)
 
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 Dependencies : See requirements.txt

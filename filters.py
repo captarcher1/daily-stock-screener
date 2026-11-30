@@ -6,7 +6,6 @@ Purpose      : Screening and filtering logic for CSP / credit spread candidates.
                Each filter is an independent, testable function returning bool
                plus an optional diagnostic value for logging.
                No API calls are made here -- all data is received as arguments.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================

@@ -12,7 +12,6 @@ Purpose      : Throttle-aware access to Yahoo Finance (yfinance) for the screene
                - 429s are classified apart from "no data": a throttled symbol is never
                  treated as a reject and never counts toward the option-provider
                  "5 failures in a row" rule.
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-27)
 ================================================================================
 """

@@ -12,7 +12,6 @@ Purpose      : All external data calls centralized here.
                calls) and exponential-backoff retry (3 attempts).
                Historical daily candles use yfinance (Yahoo Finance) instead of
                Finnhub's /stock/candle endpoint, which requires a paid plan.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.1
 """

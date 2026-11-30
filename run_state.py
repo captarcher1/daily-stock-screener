@@ -12,7 +12,6 @@ Files (in config.RESULTS_DIR):
     run.lock      {"pid", "started"} while a run is active
     latest.json   payload of the last finished run
     runs/         archive of recent runs (config.DASHBOARD_KEEP_RUNS kept)
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-27)
 ================================================================================
 """

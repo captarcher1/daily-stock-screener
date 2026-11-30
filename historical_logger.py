@@ -5,7 +5,6 @@ Script Name  : historical_logger.py
 Purpose      : Append each day's qualifying CSP/spread candidates to a master CSV
                for long-term tracking, backtesting, and pattern analysis.
                The master file grows by appending — it is never overwritten.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================

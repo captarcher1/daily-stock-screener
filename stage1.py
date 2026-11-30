@@ -15,7 +15,6 @@ Purpose      : Faster stock-level filtering (STAGE1_BACKEND = 'yahoo_history').
                     actually make the cap (ETFs and pinned symbols are exempt from earnings)
                  6. Live-price refresh for the capped list only, then price + trend re-check
                Throttle safety lives in yahoo_fetch.py (shared gate, 429 pauses, clean abort).
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-27)
 ================================================================================
 """

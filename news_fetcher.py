@@ -9,7 +9,6 @@ Invoked by   : screener.run_screener() automatically on every run (no flag or
                CLI option). Covers tickers that passed stock-level filters, not
                only those with qualifying option contracts.
 Lookback     : NEWS_LOOKBACK_DAYS = 7 (config.py); summary capped at 500 chars.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================

@@ -12,7 +12,6 @@ Purpose      : Small persistent JSON caches under results/cache/ (all writes ato
                  known_rejects.json  : symbols that failed a stock filter (about a week)
                STAGE1_CACHE_ENABLED = False makes every read return nothing (the run
                still refreshes the files).
-Author       : Pranay Srivastava
 Version      : 1.0 (2026-11-27)
 ================================================================================
 """

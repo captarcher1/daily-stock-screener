@@ -4,7 +4,7 @@
 
 Liquid. Uptrending. Conservatively priced. No AI picking trades, no orders placed.
 
-![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![Orders](https://img.shields.io/badge/orders-none%20placed-success) ![AI](https://img.shields.io/badge/AI%2FLLM-not%20used-informational) ![Data](https://img.shields.io/badge/data-Finnhub%20%2B%20yfinance-blue) [![Safety](https://img.shields.io/badge/read-safety%20notes-orange)](#safety-notes)
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white) [![License: 0BSD](https://img.shields.io/badge/license-0BSD-green)](LICENSE) ![Orders](https://img.shields.io/badge/orders-none%20placed-success) ![AI](https://img.shields.io/badge/AI%2FLLM-not%20used-informational) ![Data](https://img.shields.io/badge/data-Finnhub%20%2B%20yfinance-blue) [![Safety](https://img.shields.io/badge/read-safety%20notes-orange)](#safety-notes)
 
 [![Dashboard: scanner](docs/screenshots/dashboard-scanner.png)](docs/screenshots/dashboard-scanner.png)
 
@@ -57,6 +57,7 @@ Finding a handful of decent bull put spreads by hand means opening thousands of 
 - 📱 **Live dashboard** — start and stop scans, watch progress and the log, pick contracts and copy or export them; works on a phone over Tailscale. Clean white-and-blue light theme, slate dark theme, and hover and focus feedback on every control.
 - 🏆 **Top 5 first** — each candidate column shows the 5 best tickers with **More (5)** and **Collapse**; clicking a ticker or a trade line filters the news to that ticker.
 - 📋 **Screener Results table** — a collapsible, sortable, filterable table of the final tickers: last price, change, volume, 3-month average volume, market cap, 52-week range, exchange and analyst consensus.
+- 📖 **Built-in documentation** — ☰ menu > Documentation opens this whole README at the bottom of the page, one collapsible section per heading, with Expand all / Collapse all and a floating Collapse button inside each open section. It is read from `README.md` by the dashboard server, so it never goes out of date.
 - ⚙️ **Editable settings** — change credit %, caps, DTE, delta and more from the page; no code edits. Compact tiles; each setting's help, "next run / default" and "modified" note sits behind an (i) icon next to its title (hover, tap or keyboard).
 - 🌗 **Light, dark or auto theme** and a first-visit "not financial advice" gate.
 
@@ -242,6 +243,9 @@ A collapsed card between Candidates and News. One row per final ticker: **Symbol
 - **Filters:** text boxes for Symbol and Name; min/max boxes for price, change, change %, volume, average volume and market cap (accept `k`, `m`, `b`, `t`, e.g. `2.5t`, `200m`); dropdowns for the 52-week position (near low / middle / near high), exchange and analyst. **Clear filters** resets everything. Click or tap a column name to sort ascending, again for descending, again to clear.
 - **Click or tap a column name to sort.** Clicking a symbol filters the news to it. On a phone the table scrolls sideways with the Symbol column pinned.
 - The data is collected by `enrich.py` after ranking and caps, stored under `info` in `results/latest.json`, and is fail-soft: a failed lookup leaves a dash and never stops a scan. Switch it off with `TICKER_INFO_ENABLED = False` in `config.py`.
+
+### Documentation
+The ☰ menu has a **Documentation** item. It scrolls to a collapsed Documentation section at the bottom of the page and opens it. The section shows the whole `README.md`: each `##` heading is its own collapsible section (all collapsed at first); tap or click a title to open it, use the floating **▲ Collapse** button at the bottom of an open section to close it again, or **Expand all / Collapse all** at the top. Tables scroll sideways on a phone, and the README screenshots are served by the dashboard (`/docs-img/`). The text comes from `README.md` at request time (`/api/docs`), so editing the README updates it with no rebuild; it supports the Markdown the README itself uses (headings, lists, tables, code blocks, quotes, bold, italic, code, links, screenshots). It needs the dashboard server: opened straight from the file, the section explains that.
 
 ### Look and feel
 Light theme: plain white with a cool blue accent. Dark theme: slate with a soft blue accent. Fonts are the system font stack (no web fonts, so the page stays self-contained); numbers use tabular figures. Buttons, cards, rows, funnel bars, progress steps and news cards respond to hover and keyboard focus; motion switches off when the system asks for reduced motion.
@@ -548,7 +552,7 @@ Daily_Stock_Screener/
 ├── test_option_chain.py    read-only smoke test for the option-chain providers
 ├── benchmark_quotes.py     read-only Yahoo/Finnhub speed benchmark (--probe first)
 ├── probe_finnhub_fields.py read-only check of which Finnhub fields your key returns (profile, analyst, metric); prints no key
-├── LICENSE                 MIT
+├── LICENSE                 0BSD
 ├── backup/                 dated copies of files before a change (e.g. screener_20261127.py)
 ├── run_scheduler.bat       scheduled-run launcher (also starts the dashboard)
 ├── start_dashboard.bat     start the dashboard
@@ -601,7 +605,11 @@ Daily_Stock_Screener/
 
 ## 📄 License
 
-MIT, see [LICENSE](LICENSE).
+0BSD (BSD Zero Clause License): use, copy, modify and distribute freely, with no attribution required. See [LICENSE](LICENSE).
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## 📜 Disclaimer
 
@@ -615,4 +623,4 @@ MIT, see [LICENSE](LICENSE).
 
 ---
 
-**Built by [Pranay Srivastava](https://www.linkedin.com/in/pranaysrivastava/)** · [GitHub](https://github.com/captarcher1) · [Portfolio](https://pranaysrivastava.vercel.app)
+**Connect With me: [LinkedIn](https://www.linkedin.com/in/pranaysrivastava/)** · [GitHub](https://github.com/captarcher1) · [Portfolio](https://pranaysrivastava.vercel.app)

@@ -6,7 +6,6 @@ Purpose      : Logging factory for the CSP / Credit Spread Screener.
                Provides structured file logging (timestamped daily files) and
                optional console output. Mirrors the logging pattern used in the
                ai_trading project.
-Author       : Pranay Srivastava
 Created      : 2026-05-28
 Version      : 2.0
 ================================================================================
