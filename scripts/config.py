@@ -39,8 +39,9 @@ USAGE NOTE — API Key Security
 import os
 from dotenv import load_dotenv
 
-# Load FINNHUB_API_KEY from a .env file in the same directory (if present)
-load_dotenv()
+# Project root = parent of this scripts/ folder. Load FINNHUB_API_KEY etc. from <root>/.env (if present)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 
 # ─── Finnhub API ──────────────────────────────────────────────────────────────
@@ -191,10 +192,10 @@ MAX_CONSECUTIVE_CHAIN_FAILURES = 25      # Then re-probe the provider; abort if 
 
 
 # ─── Output & Logging ─────────────────────────────────────────────────────────
-# Paths are anchored to this file's folder, so results land in the same place
-# no matter which directory the script is launched from.
-BASE_DIR       = os.path.dirname(os.path.abspath(__file__))
-OUTPUT_DIR     = BASE_DIR                          # Excel results + master history CSV
+# Paths are anchored to the project root (the parent of scripts/), so results land in the
+# same place no matter which directory the script is launched from. BASE_DIR is set above.
+DATA_DIR       = os.path.join(BASE_DIR, 'data')    # Excel results + master history CSV
+OUTPUT_DIR     = DATA_DIR
 LOG_DIR        = os.path.join(BASE_DIR, 'logs')    # csp_screener_YYYYMMDD.log (+ scheduler.log)
 NEWS_DIR       = os.path.join(BASE_DIR, 'news')    # company_news_YYYYMMDD.csv
 LOG_LEVEL      = 'INFO'   # File log level: DEBUG | INFO | WARNING | ERROR
@@ -231,9 +232,9 @@ NOTIFY_TOP_N         = 10   # Number of top candidates to include in email body
 
 
 # ─── Historical Results Logging ───────────────────────────────────────────────
-# Each day's qualifying contracts are appended (not overwritten) to a master CSV.
+# Each run's qualifying contracts are appended (not overwritten) to a master CSV in data/.
 # Use this file for backtesting, trend analysis, and strategy refinement.
-HISTORY_FILE = os.path.join(OUTPUT_DIR, 'master_csp_results.csv')
+HISTORY_FILE = os.path.join(DATA_DIR, 'master_screener_results.csv')
 
 
 # ─── Result caps (editable in the dashboard) ──────────────────────────────────

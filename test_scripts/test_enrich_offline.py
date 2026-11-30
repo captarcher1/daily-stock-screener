@@ -5,12 +5,13 @@ Script Name  : test_enrich_offline.py
 Purpose      : Offline tests for the dashboard "ticker snapshot" data (enrich.py, the extra fields
                captured with the live-price refresh, and the latest.json payload). NO network,
                NO API keys; Finnhub and Yahoo are replaced by fakes; caches go to a temp folder.
-HOW TO RUN   : python test_enrich_offline.py     (expect "N passed, 0 failed", runtime under 10 s)
+HOW TO RUN   : python test_scripts\test_enrich_offline.py     (expect "N passed, 0 failed", runtime under 10 s)
 ================================================================================
 """
 import os, sys, tempfile, shutil, logging
 os.environ['FINNHUB_API_KEY'] = 'dummy'
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # project root
+sys.path.insert(0, os.path.join(BASE, 'scripts'))
 sys.path.insert(0, BASE); os.chdir(BASE)
 import pandas as pd
 import config

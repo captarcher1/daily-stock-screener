@@ -58,3 +58,13 @@
 ## 2026-11-30: UI pass after the first live run
 - First live run OK (under 90 min; second run faster from the cached ticker universe).
 - Dashboard: Screener Results (was Ticker snapshot) now above Candidates; intro renamed "How does it work?"; new subtitle; quote box has prev/next arrows; settings groups reordered (Stock filters, Scope and counts first); flow arrows and icons on phase chips; hourglass on Start and pill while running, Done state after; back-to-top button. Backup: backup/dashboard_20261130.html.
+
+## 2026-11-30 - folder reorganization
+- Modules moved to scripts/, tests to test_scripts/; main.py, dashboard.py, dashboard.html, .bat files stay in the root.
+- config.BASE_DIR = project root (parent of scripts/); .env loaded from the root. main.py and dashboard.py add scripts/ to sys.path.
+- dashboard.py opens the page in the default browser on start (--no-browser to skip; run_scheduler.bat passes it).
+- Pre-move copies: backup/pre_scripts_move_20261130/
+
+## 2026-11-30 - data/ folder
+- Excel output is now data/pcs_csp_screener Results_<yyyymmddhhmmss>.xlsx (new file every run); master CSV renamed data/master_screener_results.csv.
+- config: DATA_DIR (= OUTPUT_DIR), HISTORY_FILE updated.

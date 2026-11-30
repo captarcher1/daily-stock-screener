@@ -101,7 +101,7 @@ REM ==========================================================
 "%PYTHON_EXE%" "%PROJECT_DIR%\dashboard.py" --check >nul 2>&1
 if errorlevel 1 (
     call :log "Starting dashboard in the background (http://localhost:5058) ..."
-    start "Daily Stock Screener Dashboard" /MIN "%PYTHON_EXE%" "%PROJECT_DIR%\dashboard.py"
+    start "Daily Stock Screener Dashboard" /MIN "%PYTHON_EXE%" "%PROJECT_DIR%\dashboard.py" --no-browser
 ) else (
     call :log "Dashboard already running."
 )

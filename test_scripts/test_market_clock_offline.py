@@ -7,7 +7,7 @@ Purpose      : Offline test of the NYSE calendar, the 9:45 ET option-phase gate,
                Nothing is written to results/ (a temporary folder is used).
 
 HOW TO RUN (from the project folder, in PowerShell or a terminal):
-    python test_market_clock_offline.py
+    python test_scripts\test_market_clock_offline.py
 
 WHAT TO EXPECT
     - Lines starting with PASS, then:   <N> passed, 0 failed     (exit code 0).
@@ -27,7 +27,8 @@ WHAT IT COVERS
 """
 import os, sys, tempfile, json
 os.environ['FINNHUB_API_KEY'] = 'dummy'
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # project root
+sys.path.insert(0, os.path.join(BASE, 'scripts'))
 sys.path.insert(0, BASE); os.chdir(BASE)
 from datetime import date, datetime, timezone
 import config

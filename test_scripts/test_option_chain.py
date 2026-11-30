@@ -5,10 +5,10 @@ Script Name  : test_option_chain.py
 Purpose      : Manual smoke test for the option-chain providers (CBOE / yfinance /
                Finnhub). Read-only: prints results, writes no files, places no orders.
                Run this BEFORE the full screener to confirm real data looks right.
-Usage        : python test_option_chain.py                       (AAPL DIS F, configured providers)
-               python test_option_chain.py SPY KO --provider cboe
-               python test_option_chain.py AAPL --provider yfinance
-               python test_option_chain.py AAPL --raw             (show CBOE field names)
+Usage        : python test_scripts\test_option_chain.py                       (AAPL DIS F, configured providers)
+               python test_scripts\test_option_chain.py SPY KO --provider cboe
+               python test_scripts\test_option_chain.py AAPL --provider yfinance
+               python test_scripts\test_option_chain.py AAPL --raw             (show CBOE field names)
 What to check:
     - IV values are decimals (about 0.20-0.80), not 20-80
     - delta is negative for puts, theta is negative, gamma small and positive

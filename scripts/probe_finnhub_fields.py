@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Probe: which Finnhub fields does YOUR key return for the dashboard info table?
-Prints field NAMES and sample values only (never the API key). Run:  python probe_finnhub_fields.py
-Optional symbols:  python probe_finnhub_fields.py AAPL QQQ
+Prints field NAMES and sample values only (never the API key). Run:  python scripts\probe_finnhub_fields.py
+Optional symbols:  python scripts\probe_finnhub_fields.py AAPL QQQ
 """
 import sys
 import fetchers

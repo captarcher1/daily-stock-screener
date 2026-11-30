@@ -62,8 +62,8 @@ STEP 3 - CHECK .gitignore
 A ready-made .gitignore is included in the project folder. It ignores:
     .env and .env.* (but keeps .env.example), __pycache__, .venv/,
     results/ (latest.json, status, caches, settings overrides, run.lock, pid),
-    logs/, news/, backup/, Archive/, csp_screener_*.xlsx/.log,
-    company_news_*.csv, master_csp_results.csv, OS and IDE files.
+    logs/, news/, backup/, Archive/, data/, csp_screener_*.log,
+    company_news_*.csv, master_screener_results.csv, OS and IDE files.
 
 If it is missing, copy it from the project's deployment bundle or recreate it
 with those entries before continuing. Do not run "git add" without it.
@@ -79,7 +79,7 @@ STEP 4 - DRY RUN: CONFIRM NOTHING SECRET IS TRACKED
 Check the output of "git ls-files":
   - .env must NOT be listed. .env.example SHOULD be listed.
   - No .venv\, results\, logs\, news\, backup\ or Archive\ paths.
-  - No .xlsx files and no master_csp_results.csv.
+  - No .xlsx files and no data/ folder (results and master_screener_results.csv).
 
 Quick automatic checks (each must print nothing / say OK):
 
@@ -222,14 +222,13 @@ it that way and never "git add -f" a log.
 FILE CHECKLIST - WHAT SHOULD BE IN THE REPO
 ================================================================================
 
-  [YES]  config.py, settings_schema.py
-  [YES]  main.py, screener.py, stage1.py, filters.py, spreads.py
-  [YES]  fetchers.py, yahoo_fetch.py, cache.py, enrich.py, market_clock.py
-  [YES]  news_fetcher.py, notifier.py, historical_logger.py, logger_setup.py
-  [YES]  run_state.py, dashboard.py, dashboard.html
-  [YES]  benchmark_quotes.py, probe_finnhub_fields.py, check_types.py
-  [YES]  test_stage1_offline.py, test_pipeline_offline.py,
-         test_market_clock_offline.py, test_enrich_offline.py, test_option_chain.py
+  [YES]  main.py, dashboard.py, dashboard.html
+  [YES]  scripts/  (config, settings_schema, screener, stage1, filters, spreads, fetchers,
+         yahoo_fetch, cache, enrich, market_clock, news_fetcher, notifier,
+         historical_logger, logger_setup, run_state, benchmark_quotes,
+         probe_finnhub_fields, check_types)
+  [YES]  test_scripts/  (test_stage1_offline, test_pipeline_offline,
+         test_market_clock_offline, test_enrich_offline, test_option_chain)
   [YES]  run_scheduler.bat, start_dashboard.bat, stop_dashboard.bat
   [YES]  requirements.txt, .env.example, .gitignore, LICENSE
   [YES]  README.md, current_state.md, github-deploy-instructions.txt
@@ -240,7 +239,7 @@ FILE CHECKLIST - WHAT SHOULD BE IN THE REPO
   [NO ]  results/                      (latest.json, status.json, caches, runs)
   [NO ]  logs/, news/                  (generated)
   [NO ]  backup/, Archive/             (local history, old logs)
-  [NO ]  csp_screener_*.xlsx / .log, company_news_*.csv, master_csp_results.csv
+  [NO ]  data/ (xlsx results + master_screener_results.csv), csp_screener_*.log, company_news_*.csv
   [NO ]  __pycache__/
 
 ================================================================================

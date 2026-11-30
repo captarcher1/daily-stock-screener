@@ -9,6 +9,7 @@ Purpose      : Local web dashboard for the Daily Stock Screener. Serves
 Run          : python dashboard.py            (start_dashboard.bat does this)
                python dashboard.py --check    (exit 0 if already running)
                python dashboard.py --stop     (stop a running dashboard)
+               python dashboard.py --no-browser   (do not open the page automatically)
 Reach        : http://localhost:5058  or over Tailscale: http://<PC-name-or-IP>:5058
 Security     : - Reading is open to anyone who can reach the port (your tailnet).
                - Start / Stop / Save settings: allowed from this PC (a direct
@@ -28,11 +29,15 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
+import webbrowser
 from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scripts'))   # modules live in scripts/
 
 import config
 import run_state
@@ -331,6 +336,10 @@ def main() -> int:
     print(f'Dashboard listening on {config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}  '
           f'(remote writes: {"token required" if config.DASHBOARD_TOKEN else "DISABLED - set DASHBOARD_TOKEN"})')
     try:
+        if '--no-browser' not in args:
+            host = 'localhost' if config.DASHBOARD_HOST in ('0.0.0.0', '::', '') else config.DASHBOARD_HOST
+            url = f'http://{host}:{config.DASHBOARD_PORT}'
+            threading.Timer(1.0, lambda: webbrowser.open(url)).start()   # open the page in the default browser
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass

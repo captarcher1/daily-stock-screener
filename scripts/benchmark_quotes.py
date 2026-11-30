@@ -13,10 +13,10 @@ What it does
   E. yfinance fast_info last price x4 workers (for refreshing survivors).
 
 Usage (from this folder):
-    python benchmark_quotes.py --probe             # one request: is Yahoo throttling me right now?
-    python benchmark_quotes.py --skip-finnhub      # yfinance tests only (recommended after test A)
-    python benchmark_quotes.py --universe          # 100 random NYSE+NASDAQ symbols (2 Finnhub calls)
-    python benchmark_quotes.py -n 50 --pause 60
+    python scripts\benchmark_quotes.py --probe             # one request: is Yahoo throttling me right now?
+    python scripts\benchmark_quotes.py --skip-finnhub      # yfinance tests only (recommended after test A)
+    python scripts\benchmark_quotes.py --universe          # 100 random NYSE+NASDAQ symbols (2 Finnhub calls)
+    python scripts\benchmark_quotes.py -n 50 --pause 60
 
 A test is only VALID if at least 90% of symbols returned usable data. INVALID tests print no
 projection and are ignored in the verdict. Projections are extrapolations, not measurements.

@@ -7,7 +7,7 @@ Purpose      : Offline END-TO-END test of run_screener() with the new stage 1: f
                Nothing is written to results/ (a temporary folder is used).
 
 HOW TO RUN (from the project folder, in PowerShell or a terminal):
-    python test_pipeline_offline.py
+    python test_scripts\test_pipeline_offline.py
 
 WHAT TO EXPECT
     - 21 lines starting with PASS, then:   21 passed, 0 failed     (exit code 0).
@@ -31,7 +31,8 @@ Requires     : the project's normal packages (pandas, numpy, yfinance, finnhub-p
 """
 import os, sys, json, time, math, tempfile, types, logging, shutil
 os.environ['FINNHUB_API_KEY'] = 'dummy'
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # project root
+sys.path.insert(0, os.path.join(BASE, 'scripts'))
 sys.path.insert(0, BASE)
 os.chdir(BASE)
 import numpy as np, pandas as pd

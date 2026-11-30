@@ -33,10 +33,10 @@ Data sources: Finnhub (symbols, quote, earnings, profile, news);
 Safety      : an option-data preflight runs first; the run aborts (exit 1) if no
               option provider works, instead of silently returning zero results.
 
-Output files (all dated YYYYMMDD in the script directory):
-    YYYYMMDD_pcs_csp_screener.xlsx  -- bull put spreads + CSP candidates
+Output files:
+    data/pcs_csp_screener Results_YYYYMMDDHHMMSS.xlsx  -- bull put spreads + CSP candidates (new file every run)
     news/company_news_YYYYMMDD.csv  -- recent news for filtered tickers (pipe-delimited, news/ subfolder)
-    master_csp_results.csv          -- cumulative historical log (append-mode)
+    data/master_screener_results.csv  -- cumulative historical log (append-mode)
     logs/csp_screener_YYYYMMDD.log  -- full execution log (logs/ subfolder)
 
 Created      : 2026-05-28
@@ -70,6 +70,8 @@ import time
 import json
 import logging
 import pandas as pd
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_ROOT, 'scripts'))   # modules live in scripts/
 import run_state
 import market_clock
 import config
@@ -130,7 +132,7 @@ def build_csp_sheet(df: pd.DataFrame) -> pd.DataFrame:
 
 def save_results(df: pd.DataFrame, output_dir: str = OUTPUT_DIR) -> str:
     """
-    Save the screener results to a dated Excel file with auto-sized columns.
+    Save the screener results to a new timestamped Excel file (one per run) with auto-sized columns.
 
     Args:
         df        : DataFrame of qualifying CSP/spread candidates.
@@ -140,7 +142,7 @@ def save_results(df: pd.DataFrame, output_dir: str = OUTPUT_DIR) -> str:
         Absolute path to the saved file.
     """
     os.makedirs(output_dir, exist_ok=True)
-    filename = os.path.join(output_dir, f"{datetime.now().strftime('%Y%m%d')}_pcs_csp_screener.xlsx")
+    filename = os.path.join(output_dir, f"pcs_csp_screener Results_{datetime.now().strftime('%Y%m%d%H%M%S')}.xlsx")
 
     mode   = (STRATEGY_MODE or 'both').lower()
     sheets = []
@@ -317,7 +319,7 @@ def main() -> None:
             _write_dashboard_results(df, run_state.get_extra('news', {}) or {}, run_state.get_extra('info', {}) or {})
 
             print(f"\n  Output file    : {output_path}")
-            print(f"  Historical log : master_csp_results.csv")
+            print(f"  Historical log : data/master_screener_results.csv")
             print(f"  Log file       : logs/csp_screener_{datetime.now().strftime('%Y%m%d')}.log\n")
 
     except market_clock.MarketClosed as exc:

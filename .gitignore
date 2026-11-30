@@ -17,10 +17,13 @@ venv/
 results/
 logs/
 news/
+data/
+*.xlsx
 csp_screener_*.xlsx
 csp_screener_*.log
 company_news_*.csv
 master_csp_results.csv
+master_screener_results.csv
 *.pid
 run.lock
 settings_override.json

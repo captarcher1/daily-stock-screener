@@ -191,9 +191,9 @@ Built-in safeguards:
 Smoke test for the option data (read-only; writes nothing):
 
 ```bash
-python test_option_chain.py                      # AAPL, DIS, F via the configured providers
-python test_option_chain.py SPY --provider cboe  # force one provider
-python test_option_chain.py AAPL --raw           # show CBOE's raw field names
+python test_scripts\test_option_chain.py                      # AAPL, DIS, F via the configured providers
+python test_scripts\test_option_chain.py SPY --provider cboe  # force one provider
+python test_scripts\test_option_chain.py AAPL --raw           # show CBOE's raw field names
 ```
 
 Check that IV is a decimal (about 0.2–0.8), delta and theta are negative, and "Passing option filters" is above 0 for a liquid ticker.
@@ -215,7 +215,7 @@ To change behavior, edit `config.py` (filters, `EXCHANGES`, news lookback, sizin
 A single scrollable, self-contained web page (`dashboard.html`, no external files or CDNs) served by `dashboard.py`. It works on a phone.
 
 ```bash
-start_dashboard.bat          # or: python dashboard.py     ->  http://localhost:5058
+start_dashboard.bat          # or: python dashboard.py     ->  http://localhost:5058 (opens in your browser; add --no-browser to skip)
 stop_dashboard.bat           # stops the web server only; a running scan keeps going
 ```
 
@@ -370,24 +370,25 @@ For each short put that passes the option filters, `spreads.find_best_spread` ev
 
 ## 📦 Output Files
 
-Paths are anchored to the script folder (set in `config.py`: `OUTPUT_DIR`, `LOG_DIR`, `NEWS_DIR`), so they do not depend on where you launch the script from. Layout:
+Paths are anchored to the script folder (set in `config.py`: `DATA_DIR`, `LOG_DIR`, `NEWS_DIR`), so they do not depend on where you launch the script from. Layout:
 
 ```
 Daily_Stock_Screener/
-├── YYYYMMDD_pcs_csp_screener.xlsx daily results
-├── master_csp_results.csv         cumulative history
-├── logs/                          run logs (csp_screener_YYYYMMDD.log, scheduler.log)
-├── news/                          company_news_YYYYMMDD.csv
-└── results/                       dashboard data: status.json, latest.json (tickers, news, info, metrics), runs/ (last 10), run.lock, settings_override.json, dashboard.pid, cache/
+├── data/
+│   ├── pcs_csp_screener Results_YYYYMMDDHHMMSS.xlsx   one file per run
+│   └── master_screener_results.csv                    cumulative history
+├── logs/                                              run logs (csp_screener_YYYYMMDD.log, scheduler.log)
+├── news/                                              company_news_YYYYMMDD.csv
+└── results/                                           dashboard data: status.json, latest.json (tickers, news, info, metrics), runs/ (last 10), run.lock, settings_override.json, dashboard.pid, cache/
 ```
 
-Files are dated `YYYYMMDD` unless noted:
+Dated files use `YYYYMMDD` unless noted:
 
 | File | Description |
 |------|-------------|
-| `YYYYMMDD_pcs_csp_screener.xlsx` | Sheet 1 "Bull Put Spreads", sheet 2 "CSP Candidates" (depends on `STRATEGY_MODE`; only written if there are results) |
+| `data/pcs_csp_screener Results_YYYYMMDDHHMMSS.xlsx` | A new file every run (timestamp = run time). Sheet 1 "Bull Put Spreads", sheet 2 "CSP Candidates" (depends on `STRATEGY_MODE`; only written if there are results). Files from earlier runs stay in `data/`; delete them whenever you like |
 | `news/company_news_YYYYMMDD.csv` | Last 7 days of news for tickers that passed Stage 1 (pipe-delimited: Ticker, DateTime, Headline, Summary ≤500 chars, URL) |
-| `master_csp_results.csv` | Cumulative history, append-only, with `Run_Date` and `Run_Timestamp` columns |
+| `data/master_screener_results.csv` | Cumulative history, append-only, with `Run_Date` and `Run_Timestamp` columns |
 | `logs/csp_screener_YYYYMMDD.log` | Run log (appends if run twice in one day) |
 | `logs/scheduler.log` | Batch-launcher log (scheduled runs only) |
 
@@ -482,7 +483,7 @@ Current values in `config.py`:
 | `DASHBOARD_TOKEN` | (empty) | Required to Start/Stop/Save from other devices; none = view-only remotely |
 | `DASHBOARD_KEEP_RUNS` | 10 | Past runs kept in `results/runs/` |
 | `LOG_LEVEL` / `LOG_TO_CONSOLE` | INFO / True | Logging |
-| `HISTORY_FILE` | `master_csp_results.csv` | Cumulative results file |
+| `HISTORY_FILE` | `data/master_screener_results.csv` | Cumulative results file |
 
 Environment variables (`.env`): `FINNHUB_API_KEY`, `DASHBOARD_TOKEN`, `NOTIFY_EMAIL_ENABLED`, `NOTIFY_SMTP_HOST`, `NOTIFY_SMTP_PORT`, `NOTIFY_EMAIL_FROM`, `NOTIFY_EMAIL_TO`, `NOTIFY_EMAIL_PASS`.
 
@@ -529,29 +530,29 @@ Cache files live in `results/cache/` (`stage1_<date>_<exchange>.json` kept 3 day
 
 ```
 Daily_Stock_Screener/
-├── main.py                 entry point: logging, run lock, screen, Excel, history, email, dashboard data
-├── screener.py             pipeline orchestration (stock filters -> IV rank -> option filters -> spreads -> sizing)
-├── filters.py              stock-level and option-level filters; compute_max_contracts
-├── spreads.py              best long-put leg for each qualifying short put
-├── fetchers.py             Finnhub, CBOE and yfinance calls; rate limits, retries, preflight
-├── yahoo_fetch.py          shared Yahoo throttle gate, one-call history metrics, spot price, probe
-├── market_clock.py         NYSE calendar and the 9:45 ET option-phase gate
-├── stage1.py               type filter, cached stage 1, sectors, pre-cap with lazy earnings, live price refresh
-├── cache.py                atomic JSON caches (stage-1 metrics, sectors, earnings, known rejects, profiles, analyst)
-├── enrich.py               Screener Results data for the final tickers (reuses scan data + cached Finnhub calls)
-├── config.py               all tunable parameters
-├── dashboard.py            local web server (status, results, settings, start/stop)
-├── dashboard.html          the dashboard page (self-contained)
-├── run_state.py            live status, run lock, results files
-├── settings_schema.py      which settings are editable, limits, override loading
-├── news_fetcher.py         company news -> pipe-delimited CSV
-├── notifier.py             optional HTML email via SMTP
-├── historical_logger.py    appends each day's results to master_csp_results.csv
-├── logger_setup.py         shared logger factory
-├── test_stage1_offline.py / test_pipeline_offline.py / test_market_clock_offline.py / test_enrich_offline.py   offline tests (no network)
-├── test_option_chain.py    read-only smoke test for the option-chain providers
-├── benchmark_quotes.py     read-only Yahoo/Finnhub speed benchmark (--probe first)
-├── probe_finnhub_fields.py read-only check of which Finnhub fields your key returns (profile, analyst, metric); prints no key
+├── main.py                             entry point: logging, run lock, screen, Excel, history, email, dashboard data
+├── scripts/screener.py                 pipeline orchestration (stock filters -> IV rank -> option filters -> spreads -> sizing)
+├── scripts/filters.py                  stock-level and option-level filters; compute_max_contracts
+├── scripts/spreads.py                  best long-put leg for each qualifying short put
+├── scripts/fetchers.py                 Finnhub, CBOE and yfinance calls; rate limits, retries, preflight
+├── scripts/yahoo_fetch.py              shared Yahoo throttle gate, one-call history metrics, spot price, probe
+├── scripts/market_clock.py             NYSE calendar and the 9:45 ET option-phase gate
+├── scripts/stage1.py                   type filter, cached stage 1, sectors, pre-cap with lazy earnings, live price refresh
+├── scripts/cache.py                    atomic JSON caches (stage-1 metrics, sectors, earnings, known rejects, profiles, analyst)
+├── scripts/enrich.py                   Screener Results data for the final tickers (reuses scan data + cached Finnhub calls)
+├── scripts/config.py                   all tunable parameters
+├── dashboard.py                        local web server (status, results, settings, start/stop)
+├── dashboard.html                      the dashboard page (self-contained)
+├── scripts/run_state.py                live status, run lock, results files
+├── scripts/settings_schema.py          which settings are editable, limits, override loading
+├── scripts/news_fetcher.py             company news -> pipe-delimited CSV
+├── scripts/notifier.py                 optional HTML email via SMTP
+├── scripts/historical_logger.py        appends each run's results to data/master_screener_results.csv
+├── scripts/logger_setup.py             shared logger factory
+├── test_scripts/           offline tests (no network): test_stage1_offline, test_pipeline_offline, test_market_clock_offline, test_enrich_offline;
+│                           test_option_chain.py is a read-only smoke test for the option-chain providers
+├── scripts/benchmark_quotes.py         read-only Yahoo/Finnhub speed benchmark (--probe first)
+├── scripts/probe_finnhub_fields.py     read-only check of which Finnhub fields your key returns (profile, analyst, metric); prints no key
 ├── LICENSE                 0BSD
 ├── backup/                 dated copies of files before a change (e.g. screener_20261127.py)
 ├── run_scheduler.bat       scheduled-run launcher (also starts the dashboard)
@@ -565,7 +566,7 @@ Daily_Stock_Screener/
 
 - [ ] Windows-specific pieces (process checks, `taskkill`, the `.bat` launchers, Task Scheduler child-process behavior) have not been tested on a real Windows run.
 - [ ] Tailscale access, and whether `tailscale serve` adds forwarding headers, has not been tested end to end.
-- [ ] Throughput under Yahoo's limits varies with the day and with throttling (run `python benchmark_quotes.py --probe` first, and do not retry in a loop while throttled).
+- [ ] Throughput under Yahoo's limits varies with the day and with throttling (run `python scripts\benchmark_quotes.py --probe` first, and do not retry in a loop while throttled).
 - [ ] The 9:45 wait, countdown and NYSE calendar are tested offline only (fake clock); the 2026-2027 holidays were checked against nyse.com, later years are computed from the rules. Unscheduled closures need `EXTRA_MARKET_CLOSED_DATES`.
 - [ ] Yahoo's option-quote delay is unverified; a 9:45 scan may show quotes up to ~15 minutes old. Compare a few bid/ask values with your broker.
 - [ ] SPX, XSP and SPXW rely on Yahoo's `^SPX` / `^XSP` price history and option chains; that these work, and that SPXW weeklies appear inside the `^SPX` chain, is unverified.
@@ -597,7 +598,7 @@ Daily_Stock_Screener/
 - `.env` holds your API key, dashboard token and email password — never commit it. Add it to `.gitignore` before pushing anywhere.
 - Logs mask tokens. If a key ever appears in an old log or in OneDrive version history, rotate the key and delete those logs or versions.
 - Analyst data in the Screener Results table is third-party opinion from published ratings; it is context, not a recommendation.
-- `master_csp_results.csv` is append-only.
+- `data/master_screener_results.csv` is append-only.
 - Conservative (natural) pricing plus strict long-leg checks and the 10% minimum return on risk can leave few or no spreads on a given day. Check the run-log rejection counts (`spread_leg_rej_*`) before loosening settings.
 - `CS_Max_Contracts` / `CSP_Max_Contracts` have a floor of 1, so a trade can exceed the risk budget.
 - The screener may return zero results when no stock has an IV rank in the 40–60 window. That is expected, not a bug.
