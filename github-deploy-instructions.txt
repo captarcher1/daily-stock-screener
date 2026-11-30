@@ -1,0 +1,259 @@
+================================================================================
+  Daily Stock Screener - GitHub Deployment Instructions
+  Last updated: 2026-11-29 (matches the code with the redesigned dashboard,
+  ticker snapshot table and enrich.py)
+================================================================================
+
+OVERVIEW
+--------
+These steps take the project from your local folder to a PRIVATE GitHub
+repository. The .env file (API key, email password, dashboard token) is
+excluded by .gitignore and must never be committed. Run every command in
+PowerShell on the Windows PC that holds the project.
+
+What gets pushed: the Python code, the dashboard (dashboard.html), batch
+files, tests, README.md, requirements.txt, .env.example, LICENSE, docs/ and
+current_state.md.
+What stays local: .env, .venv/, results/, logs/, news/, backup/, Archive/,
+generated xlsx/csv/log files, caches.
+
+================================================================================
+PREREQUISITES
+================================================================================
+
+1. Git for Windows           https://git-scm.com/downloads     verify: git --version
+2. A GitHub account          https://github.com/signup
+3. GitHub CLI (recommended)  https://cli.github.com/           verify: gh --version
+
+================================================================================
+STEP 0 - PAUSE ONEDRIVE SYNC (RECOMMENDED)
+================================================================================
+
+The project lives inside OneDrive. A .git folder holds thousands of small
+files and OneDrive can lock or corrupt them while git is writing. Before
+STEP 2, right-click the OneDrive tray icon > Pause syncing > 2 hours.
+Resume it after the first push succeeds. (If you want to avoid this long
+term, keep the git repo in a folder outside OneDrive and let GitHub be the
+backup. Do NOT move .venv; it stays in the project folder.)
+
+================================================================================
+STEP 1 - CONFIGURE GIT IDENTITY (FIRST TIME ONLY)
+================================================================================
+
+    git config --global user.name "Your Name"
+    git config --global user.email "your_email@example.com"
+
+Tip: to keep your address private on GitHub, use the no-reply address shown
+in GitHub > Settings > Emails.
+
+================================================================================
+STEP 2 - INITIALIZE THE LOCAL REPOSITORY
+================================================================================
+
+    cd "C:\Users\prana\OneDrive\Personal-Documents\My-Projects\outputs\trading\Daily_Stock_Screener"
+    git init -b main
+
+(-b main names the branch "main" so it matches GitHub.)
+
+================================================================================
+STEP 3 - CHECK .gitignore
+================================================================================
+
+A ready-made .gitignore is included in the project folder. It ignores:
+    .env and .env.* (but keeps .env.example), __pycache__, .venv/,
+    results/ (latest.json, status, caches, settings overrides, run.lock, pid),
+    logs/, news/, backup/, Archive/, csp_screener_*.xlsx/.log,
+    company_news_*.csv, master_csp_results.csv, OS and IDE files.
+
+If it is missing, copy it from the project's deployment bundle or recreate it
+with those entries before continuing. Do not run "git add" without it.
+
+================================================================================
+STEP 4 - DRY RUN: CONFIRM NOTHING SECRET IS TRACKED
+================================================================================
+
+    git status --short
+    git add .
+    git ls-files
+
+Check the output of "git ls-files":
+  - .env must NOT be listed. .env.example SHOULD be listed.
+  - No .venv\, results\, logs\, news\, backup\ or Archive\ paths.
+  - No .xlsx files and no master_csp_results.csv.
+
+Quick automatic checks (each must print nothing / say OK):
+
+    git ls-files | Select-String -Pattern '^\.env$|^\.venv/|^results/|^logs/|^backup/|^Archive/|\.xlsx$'
+    git check-ignore -v .env
+
+(The second command must print a line naming the .gitignore rule.)
+
+If anything unwanted is staged:   git rm -r --cached <path>
+
+================================================================================
+STEP 5 - COMMIT
+================================================================================
+
+    git commit -m "Initial commit: Daily Stock Screener"
+
+(Use any message you like. Expect roughly 40 files.)
+
+================================================================================
+STEP 6 - CREATE THE PRIVATE REPO AND PUSH
+================================================================================
+
+Option A - GitHub CLI (easiest; does steps 6 and 7 together):
+
+    gh auth login
+    gh repo create daily-stock-screener --private --source=. --remote=origin --push
+
+Option B - GitHub website:
+
+    1. https://github.com/new
+    2. Repository name: daily-stock-screener
+    3. Visibility: PRIVATE
+    4. Do NOT add a README, .gitignore or license (the repo must be empty)
+    5. Create repository
+
+================================================================================
+STEP 7 - CONNECT AND PUSH (Option B only)
+================================================================================
+
+    git remote add origin https://github.com/YOUR_USERNAME/daily-stock-screener.git
+    git push -u origin main
+
+When prompted, sign in through the browser window (Git Credential Manager).
+Do not paste passwords into the command line.
+
+================================================================================
+STEP 8 - VERIFY ON GITHUB
+================================================================================
+
+Open https://github.com/YOUR_USERNAME/daily-stock-screener and confirm:
+  1. The repo shows "Private".
+  2. The .py files, dashboard.html, README.md, requirements.txt,
+     .env.example, LICENSE and docs/screenshots are present.
+  3. .env, results/, logs/, backup/, Archive/ are NOT present.
+  4. In the repo search box, search your Finnhub key's first 8 characters;
+     it must return nothing. (If it finds anything, go to RECOVERY.)
+
+Then resume OneDrive syncing.
+
+================================================================================
+STEP 9 - SECRETS FOR CI / TEAMMATES (OPTIONAL)
+================================================================================
+
+Only needed if you later run this on GitHub Actions or share it:
+    Repo > Settings > Secrets and variables > Actions > New repository secret
+        FINNHUB_API_KEY, NOTIFY_EMAIL_PASS, DASHBOARD_TOKEN (add others from .env as needed)
+GitHub secrets are encrypted and masked in logs.
+For a collaborator, share their own .env through a secure channel and have
+them copy .env.example to .env and fill it in.
+
+================================================================================
+SETTING UP ON ANOTHER MACHINE
+================================================================================
+
+    git clone https://github.com/YOUR_USERNAME/daily-stock-screener.git
+    cd daily-stock-screener
+    uv venv .venv        (or: python -m venv .venv)
+    uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+    copy .env.example .env      then edit .env with your own values
+    .venv\Scripts\python.exe test_enrich_offline.py     (optional offline checks)
+    .venv\Scripts\python.exe main.py                    (or start_dashboard.bat)
+
+results/, logs/ and caches are created automatically on the first run.
+The batch files (run_scheduler.bat, start_dashboard.bat) assume the project
+sits in its original folder; edit the paths inside them for a new location.
+
+================================================================================
+DAY-TO-DAY WORKFLOW
+================================================================================
+
+    git status
+    git add .
+    git commit -m "Brief description of the change"
+    git push
+
+Pull on another machine:   git pull
+
+Experimental branch:
+    git checkout -b feature/my-change
+    git add .
+    git commit -m "Experimental: describe the change"
+    git push -u origin feature/my-change
+    (merge when ready)
+    git checkout main
+    git merge feature/my-change
+    git push
+
+Before each commit, run "git status" and make sure no .env or generated data
+shows up. Keep using the backup\ folder if you like; it is never pushed.
+
+================================================================================
+RECOVERY - IF A SECRET WAS COMMITTED OR PUSHED
+================================================================================
+
+Act immediately, in this order:
+
+    1. Treat the secret as compromised. Revoke and regenerate:
+         - Finnhub key:      https://finnhub.io/dashboard
+         - Gmail app password: https://myaccount.google.com/apppasswords
+         - DASHBOARD_TOKEN:  change the value in .env
+       Update .env locally with the new values.
+    2. Stop tracking the file (keeps your local copy):
+         git rm --cached .env
+         git commit -m "Remove .env from tracking"
+         git push
+    3. Rewriting history is needed because the old commits still hold the
+       secret. Preferred tool: git filter-repo (pip install git-filter-repo):
+         git filter-repo --path .env --invert-paths
+         git remote add origin <url>      (filter-repo removes the remote)
+         git push origin --force --all
+       The older "git filter-branch" works but is slow and discouraged by Git.
+    4. Rotating the keys (step 1) is what actually protects you; scrubbing
+       history alone is not enough if the repo was ever public or cloned.
+
+Also: log files from older runs once contained the Finnhub key in failed
+request URLs. They are ignored by .gitignore (logs/, *.log, Archive/), so keep
+it that way and never "git add -f" a log.
+
+================================================================================
+FILE CHECKLIST - WHAT SHOULD BE IN THE REPO
+================================================================================
+
+  [YES]  config.py, settings_schema.py
+  [YES]  main.py, screener.py, stage1.py, filters.py, spreads.py
+  [YES]  fetchers.py, yahoo_fetch.py, cache.py, enrich.py, market_clock.py
+  [YES]  news_fetcher.py, notifier.py, historical_logger.py, logger_setup.py
+  [YES]  run_state.py, dashboard.py, dashboard.html
+  [YES]  benchmark_quotes.py, probe_finnhub_fields.py, check_types.py
+  [YES]  test_stage1_offline.py, test_pipeline_offline.py,
+         test_market_clock_offline.py, test_enrich_offline.py, test_option_chain.py
+  [YES]  run_scheduler.bat, start_dashboard.bat, stop_dashboard.bat
+  [YES]  requirements.txt, .env.example, .gitignore, LICENSE
+  [YES]  README.md, current_state.md, github-deploy-instructions.txt
+  [YES]  docs/screenshots/ (images used by README.md)
+
+  [NO ]  .env                          (real secrets)
+  [NO ]  .venv/                        (local environment)
+  [NO ]  results/                      (latest.json, status.json, caches, runs)
+  [NO ]  logs/, news/                  (generated)
+  [NO ]  backup/, Archive/             (local history, old logs)
+  [NO ]  csp_screener_*.xlsx / .log, company_news_*.csv, master_csp_results.csv
+  [NO ]  __pycache__/
+
+================================================================================
+USEFUL GIT COMMANDS
+================================================================================
+
+  git status                   changed / staged files
+  git log --oneline            history
+  git diff                     unstaged changes
+  git ls-files                 everything git tracks
+  git check-ignore -v <path>   why a path is ignored
+  git stash / git stash pop    shelve and restore changes
+  git remote -v                configured remotes
+  git pull                     fetch and merge from GitHub
+
+================================================================================

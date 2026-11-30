@@ -1,0 +1,16 @@
+# ================================================================================
+# requirements.txt — CSP / Credit Spread Screener v2.0
+# Install: pip install -r requirements.txt
+# ================================================================================
+
+finnhub-python>=2.4.20     # Finnhub API client (stock symbols, options, earnings, quote)
+yfinance>=0.2.40           # Yahoo Finance historical candles (free; replaces Finnhub paid candle endpoint)
+pandas>=2.0.0              # Data wrangling and Excel/CSV export
+numpy>=1.26.0              # Log returns and volatility calculations
+requests>=2.31.0           # Direct HTTP calls for /quote and /option-chain endpoints
+openpyxl>=3.1.0            # Excel (.xlsx) write support for pandas ExcelWriter
+python-dotenv>=1.0.0       # Load FINNHUB_API_KEY and email credentials from .env
+tzdata>=2024.1; platform_system=="Windows"   # time zone data for the NYSE clock (Windows has none)
+
+# Note: smtplib (email notifications) is part of the Python standard library.
+# No additional install needed for the notifier module.
