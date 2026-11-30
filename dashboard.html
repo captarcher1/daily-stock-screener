@@ -191,6 +191,26 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
 .snaptbl .an small{color:var(--muted);margin-left:4px}
 .snaptbl .nd{color:var(--muted)}
 @media (max-width:520px){.snapbar{padding:0 10px 8px}}
+
+/* ---- 2026-11-30 UI pass: icons, flow arrows, hourglass, quote arrows, back-to-top ---- */
+.hi{font-size:16px;margin-right:2px}
+.funwrap{display:flex;align-items:stretch;gap:8px;margin:0 0 12px}.funwrap .fun{flex:1;margin:0;min-width:0}
+.funbtn{flex:0 0 auto;width:38px;border:1px solid var(--border);background:var(--card);color:var(--accent);border-radius:10px;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.funbtn:hover{background:var(--hov);border-color:var(--accent);transform:translateY(-1px)}.funbtn:active{transform:none}.funbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.steps{align-items:center;gap:6px}.step{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;font-size:12.5px}
+.step .si{font-size:13px;line-height:1}.step.on .si,.step.done .si{font-weight:800}
+.sarr{color:var(--muted);font-size:14px;opacity:.7;transition:color .25s,opacity .25s}.sarr.go{color:var(--good);opacity:1}
+.hg{display:inline-block;animation:hgflip 1.6s ease-in-out infinite;transform-origin:50% 55%}
+@keyframes hgflip{0%{transform:rotate(0)}45%{transform:rotate(0)}55%{transform:rotate(180deg)}100%{transform:rotate(180deg)}}
+.btn.isrun{cursor:progress}.btn.isdone{background:var(--good);border-color:var(--good);color:#fff}
+.pill .pi{font-size:12px;line-height:1;display:inline-block;min-width:12px;text-align:center}
+.pill.running .pi{color:var(--accent)}.pill.done .pi{color:var(--good)}.pill.failed .pi,.pill.interrupted .pi{color:var(--bad)}.pill.stopped .pi,.pill.no_results .pi{color:var(--warn)}
+.bar.run b{background-image:linear-gradient(45deg,rgba(255,255,255,.28) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%);background-size:22px 22px;animation:barmove 1s linear infinite}
+.bar.fin b{background:var(--good)}
+@keyframes barmove{to{background-position:22px 0}}
+.drawer a{display:block}
+@media (max-width:520px){.funbtn{width:32px;font-size:20px}.step{padding:4px 8px;font-size:12px}}
+@media (prefers-reduced-motion:reduce){.hg,.bar.run b{animation:none}}
 </style>
 </head>
 <body class="locked">
@@ -225,17 +245,21 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
 <div class="drawer-bg" id="dbg"></div>
 <nav class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
   <div class="brand" style="padding:6px 12px 12px">Menu</div>
-  <a href="#intro" data-nav>Introduction</a>
-  <a href="#settings" data-nav>Settings</a>
-  <a href="#help" data-nav>Help</a>
-  <a href="#profile" data-nav>About</a>
+  <a href="#intro" data-nav>❓ How it works</a>
+  <a href="#scanner" data-nav>🔭 Scanner</a>
+  <a href="#snapshot" data-nav>📋 Screener Results</a>
+  <a href="#candidates" data-nav>🎯 Candidates</a>
+  <a href="#news" data-nav>📰 News</a>
+  <a href="#settings" data-nav>⚙️ Settings</a>
+  <a href="#help" data-nav>🛟 Help</a>
+  <a href="#profile" data-nav>👤 About</a>
 </nav>
 
 <header class="top">
   <button class="iconbtn" id="menuBtn" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">☰</button>
-  <div class="brand">Daily Stock Screener<small>Bull put spreads &amp; cash-secured puts</small></div>
+  <div class="brand">Daily Stock Screener<small>A rules-based configurable candidates scanner for put credit spreads and cash-secured puts</small></div>
   <div class="spacer"></div>
-  <span class="pill" id="pill"><i></i><span id="pillT">Loading…</span></span>
+  <span class="pill" id="pill"><span class="pi" id="pillI" aria-hidden="true">●</span><span id="pillT">Loading…</span></span>
   <button class="iconbtn" id="themeBtn" aria-label="Theme" title="Theme" style="font-size:13px;font-weight:600;padding:0 12px;min-width:62px">Auto</button>
 </header>
 
@@ -245,8 +269,15 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
   <!-- INTRODUCTION -->
   <section id="intro">
     <details class="card intro" id="introBox" open>
-      <summary>Introduction</summary>
+      <summary>How it works</summary>
       <p><b>End goal:</b> a short, ranked list of bull put spreads and cash-secured puts worth a closer look, on liquid, uptrending US stocks, priced conservatively and with no earnings before expiry. You make every trade decision. It places no orders.</p>
+      <h3>How to use it</h3>
+      <ol class="how" style="margin:0 0 4px;padding-left:20px">
+        <li><b>Review or change the scan criteria</b> in Settings.</li>
+        <li><b>Hit Start scan</b> and let it run; progress shows in the Scanner.</li>
+        <li><b>Review the Screener Results table</b>, then the <b>Candidates</b> for bull put spreads and cash-secured puts.</li>
+        <li><b>Decide:</b> using the numbers and the company news, choose whether to place a trade on your own trading or brokerage platform. This tool places no orders.</li>
+      </ol>
       <h3>Key features</h3>
       <ul style="margin:0;padding-left:20px">
         <li>Scans NYSE and NASDAQ end to end, then focuses on the most liquid stocks per sector.</li>
@@ -261,8 +292,8 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
 
   <!-- 1. SCANNER -->
   <section id="scanner">
-    <div class="fun" id="fun" role="note" aria-live="off" title="Click for the next one"><span class="k" id="funK"></span><span class="t" id="funT"></span><span class="b" id="funB"></span></div>
-    <h2>Scanner <span class="sub" id="setSummary"></span></h2>
+    <div class="funwrap"><button class="funbtn" id="funPrev" type="button" aria-label="Previous quote" title="Previous">‹</button><div class="fun" id="fun" role="note" aria-live="off" title="Click for the next one"><span class="k" id="funK"></span><span class="t" id="funT"></span><span class="b" id="funB"></span></div><button class="funbtn" id="funNext" type="button" aria-label="Next quote" title="Next">›</button></div>
+    <h2><span class="hi">🔭</span> Scanner <span class="sub" id="setSummary"></span></h2>
     <div class="card">
       <div class="row">
         <button class="btn primary" id="startBtn">▶ Start scan</button>
@@ -275,37 +306,19 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
       <div class="bar" aria-hidden="true"><b id="barFill"></b></div>
       <div class="small muted" id="progTxt" style="margin-top:6px"></div>
     </div>
-    <details class="card logcard" id="logBox"><summary><span class="lh">Live log</span><span class="ll" id="logLast">No log yet today.</span></summary><pre class="log" id="logPre">No log yet today.</pre></details>
+    <details class="card logcard" id="logBox"><summary><span class="lh">🧾 Live log</span><span class="ll" id="logLast">No log yet today.</span></summary><pre class="log" id="logPre">No log yet today.</pre></details>
     <div class="metrics" id="metrics"></div>
     <div class="card" style="margin-top:12px">
-      <h3 style="margin-top:0">Funnel</h3>
+      <h3 style="margin-top:0">🔻 Funnel</h3>
       <div class="funnel" id="funnel"></div>
       <details class="plain"><summary>Why stocks were dropped</summary><table class="mini" id="drops"></table></details>
     </div>
   </section>
 
-  <!-- 2. CANDIDATES -->
-  <section id="candidates">
-    <h2>Candidates <span class="sub" id="candInfo"></span></h2>
-    <div class="filters">
-      <input id="fSearch" type="search" placeholder="Search ticker" aria-label="Search ticker" style="flex:1;min-width:130px">
-      <select id="fSector" aria-label="Sector"></select>
-      <select id="fSort" aria-label="Sort"><option value="ror">Sort: return on risk</option><option value="pop">Sort: prob. of profit</option><option value="credit">Sort: credit / premium</option><option value="sym">Sort: ticker A–Z</option></select>
-      <button class="btn" id="expAll">Expand all</button><button class="btn" id="colAll">Collapse all</button>
-    </div>
-    <div class="seg" id="seg"><button data-v="pcs" class="on">Bull put spreads</button><button data-v="csp">Cash-secured puts</button></div>
-    <div class="cols" id="cols" data-view="pcs">
-      <div class="col" id="colPcs"><h3>Bull put spreads <span class="muted" id="cntPcs"></span></h3><div id="listPcs"></div><div class="pager" id="pgPcs"></div></div>
-      <div class="col" id="colCsp"><h3>Cash-secured puts <span class="muted" id="cntCsp"></span></h3><div id="listCsp"></div><div class="pager" id="pgCsp"></div></div>
-    </div>
-    <div class="tray" id="tray"><div class="card"><b id="trayN"></b><span id="trayT" class="small muted" style="flex:1"></span><button class="btn" id="trCopy">Copy</button><button class="btn" id="trCsv">Export CSV</button><button class="btn" id="trClr">Clear</button></div></div>
-  </section>
-
-
-  <!-- 2b. TICKER SNAPSHOT -->
+  <!-- 2. SCREENER RESULTS (ticker snapshot table) -->
   <section id="snapshot">
     <details class="card snap" id="snapBox">
-      <summary><h2 style="margin:0">Ticker snapshot <span class="sub" id="snapInfo"></span></h2></summary>
+      <summary><h2 style="margin:0"><span class="hi">📋</span> Screener Results <span class="sub" id="snapInfo"></span></h2></summary>
       <div class="snapbar row"><span class="muted small" id="snapNote" style="flex:1 1 320px"></span><button class="btn" id="snapClr" type="button">Clear filters</button></div>
       <div class="snapwrap"><table class="snaptbl" id="snapTbl">
         <thead>
@@ -341,9 +354,29 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
     </details>
   </section>
 
+  <!-- 3. CANDIDATES -->
+  <section id="candidates">
+    <h2><span class="hi">🎯</span> Candidates <span class="sub" id="candInfo"></span></h2>
+    <div class="filters">
+      <input id="fSearch" type="search" placeholder="Search ticker" aria-label="Search ticker" style="flex:1;min-width:130px">
+      <select id="fSector" aria-label="Sector"></select>
+      <select id="fSort" aria-label="Sort"><option value="ror">Sort: return on risk</option><option value="pop">Sort: prob. of profit</option><option value="credit">Sort: credit / premium</option><option value="sym">Sort: ticker A–Z</option></select>
+      <button class="btn" id="expAll">Expand all</button><button class="btn" id="colAll">Collapse all</button>
+    </div>
+    <div class="seg" id="seg"><button data-v="pcs" class="on">Bull put spreads</button><button data-v="csp">Cash-secured puts</button></div>
+    <div class="cols" id="cols" data-view="pcs">
+      <div class="col" id="colPcs"><h3>Bull put spreads <span class="muted" id="cntPcs"></span></h3><div id="listPcs"></div><div class="pager" id="pgPcs"></div></div>
+      <div class="col" id="colCsp"><h3>Cash-secured puts <span class="muted" id="cntCsp"></span></h3><div id="listCsp"></div><div class="pager" id="pgCsp"></div></div>
+    </div>
+    <div class="tray" id="tray"><div class="card"><b id="trayN"></b><span id="trayT" class="small muted" style="flex:1"></span><button class="btn" id="trCopy">Copy</button><button class="btn" id="trCsv">Export CSV</button><button class="btn" id="trClr">Clear</button></div></div>
+  </section>
+
+
+
+
   <!-- 3. NEWS -->
   <section id="news">
-    <h2>News <span class="sub" id="newsInfo"></span></h2>
+    <h2><span class="hi">📰</span> News <span class="sub" id="newsInfo"></span></h2>
     <div class="chips" id="newsChips"></div>
     <div class="news" id="newsGrid"></div>
     <div class="row newsmore" style="margin-top:12px"><span class="muted small" id="newsCount"></span><button class="btn" id="newsMore" style="display:none">More</button><button class="btn" id="newsLess" style="display:none">Collapse</button></div>
@@ -354,7 +387,7 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
 
   <!-- SETTINGS -->
   <section id="settings">
-    <h2>Settings <span class="sub">saved to results/settings_override.json; config.py stays your defaults</span></h2>
+    <h2><span class="hi">⚙️</span> Settings <span class="sub">saved to results/settings_override.json; config.py stays your defaults</span></h2>
     <div class="card">
       <h3 style="margin-top:0">Display filters (apply instantly, this browser only)</h3>
       <div class="settings">
@@ -373,7 +406,7 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
 
   <!-- HELP -->
   <section id="help">
-    <h2>Help</h2>
+    <h2><span class="hi">🛟</span> Help</h2>
     <div class="card">
       <h3 style="margin-top:0">Using the page</h3>
       <ul style="margin:0;padding-left:20px">
@@ -400,7 +433,7 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
   </section>
 
   <section id="profile">
-    <h2>About</h2>
+    <h2><span class="hi">👤</span> About</h2>
     <div class="card">
       <div style="font-size:20px;font-weight:800">Pranay Srivastava</div>
       <div class="muted" id="headline">A product guy building AI-Assisted and AI-powered tools as personal projects to solve my daily challenges.</div>
@@ -434,6 +467,8 @@ function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
 
 var S={status:null,results:null,settings:null,view:'pcs',open:{},sel:{},rowIdx:{},newsTk:'',newsShown:5,hlk:'',cardsShown:{pcs:5,csp:5},snap:{key:'',dir:1},demo:false,lastState:null,viewingPast:false};
 var PHASES=[['preflight','Preflight'],['universe','Stock filters'],['waiting','Waiting for open'],['options','Option chains'],['output','Output']];
+var PICON={preflight:'🛫',universe:'🔎',waiting:'⏰',options:'⛓️',output:'📊'};
+var PILL_ICON={idle:'●',running:'<span class="hg">⌛</span>',done:'✔',no_results:'⚠',failed:'✖',interrupted:'⚠',stopped:'■'};
 
 /* ---------- theme ---------- */
 function applyTheme(){var m=LS.get('theme','system'),r=document.documentElement;if(m==='light'||m==='dark')r.setAttribute('data-theme',m);else r.removeAttribute('data-theme');$('#themeBtn').textContent={system:'Auto',light:'Light',dark:'Dark'}[m];$('#themeBtn').title='Theme: '+m+' (click to change)'}
@@ -468,14 +503,20 @@ function pillText(s){return {idle:'Idle',running:'Running',done:'Done',no_result
 function liveTimings(st){var t=Object.assign({},st.timings||{});if(st.state==='running'){var ph=st.phase;if(ph&&isNum(st.phase_t0)&&isNum(st.server_epoch))t[ph+'_s']=(t[ph+'_s']||0)+Math.max(0,st.server_epoch-st.phase_t0);t.total_s=st.elapsed_s}return t}
 function renderStatus(){
   var st=S.status||{state:'idle'},running=st.state==='running';
-  $('#pill').className='pill '+st.state;$('#pillT').textContent=pillText(st.state);
-  if(S.starting&&(running||Date.now()>S.startUntil||(st.finished&&st.finished!==S.startFin)))S.starting=false;var busy=running||!!S.starting;$('#startBtn').textContent=busy?'⏳ Running…':'▶ Start scan';$('#startBtn').setAttribute('aria-busy',busy?'true':'false');$('#startBtn').disabled=busy||S.demo||!st.write_enabled;$('#stopBtn').disabled=!running||S.demo||!st.write_enabled;S.busy=busy;
+  $('#pill').className='pill '+st.state;$('#pillT').textContent=pillText(st.state);$('#pillI').innerHTML=PILL_ICON[st.state]||'●';
+  if(S.starting&&(running||Date.now()>S.startUntil||(st.finished&&st.finished!==S.startFin)))S.starting=false;var busy=running||!!S.starting;var sb=$('#startBtn');if(running&&S.prevRun!==true){S.prevRun=true;S.justDone=0}if(!running&&S.prevRun===true&&st.state==='done'){S.prevRun=false;S.justDone=Date.now()+15000}else if(!running&&S.prevRun===true){S.prevRun=false;S.justDone=0}
+  var jd=!busy&&st.state==='done'&&S.justDone&&Date.now()<S.justDone;sb.innerHTML=busy?'<span class="hg" aria-hidden="true">⌛</span> Running…':(jd?'✔ Done · scan again':'▶ Start scan');sb.classList.toggle('isrun',busy);sb.classList.toggle('isdone',!!jd);
+  if(jd){banner('done','✔ Scan complete'+((st.metrics&&st.metrics.final_tickers!=null)?' · '+esc(st.metrics.final_tickers)+' final tickers':'')+'. Results are updated below.','ok');setTimeout(function(){banner('done','');renderStatus()},Math.max(500,S.justDone-Date.now()+50))}else if(!busy)banner('done','');$('#startBtn').setAttribute('aria-busy',busy?'true':'false');$('#startBtn').disabled=busy||S.demo||!st.write_enabled;$('#stopBtn').disabled=!running||S.demo||!st.write_enabled;S.busy=busy;
   $('#startBtn').title=st.write_enabled===false?'View only: remote changes are off (no DASHBOARD_TOKEN set on the PC)':'';
   banner('ro',(st.write_enabled===false&&!S.demo)?'View only: this device cannot start, stop or change settings because no DASHBOARD_TOKEN is set in .env on the PC.':'','');
   var msg='';if(st.state==='failed')msg='Last run failed: '+esc(st.message||'see the log');else if(st.state==='interrupted')msg=esc(st.message);else if(st.state==='stopped')msg=esc(st.message||'Stopped.');else if(st.state==='no_results'&&st.message)msg=esc(st.message);
   banner('run',msg,st.state==='failed'?'bad':'');var showWait=!!(S.settings&&S.settings.effective&&S.settings.effective.OPTION_PHASE_NOT_BEFORE)||st.phase==='waiting'||!!(st.timings&&st.timings.waiting_s);
   var names=PHASES.map(function(x){return x[0]}),cur=names.indexOf(st.phase);
-  $('#steps').innerHTML=PHASES.map(function(p,i){if(p[0]==='waiting'&&!showWait)return '';var cls='';if(running)cls=i<cur?'done':(i===cur?'on':'');else if(st.state==='done'||st.state==='no_results')cls='done';return '<span class="step '+cls+'">'+p[1]+'</span>'}).join('');
+  var vis=PHASES.filter(function(p){return !(p[0]==='waiting'&&!showWait)});
+  $('#steps').innerHTML=vis.map(function(p,k){var i=names.indexOf(p[0]),cls='';if(running)cls=i<cur?'done':(i===cur?'on':'');else if(st.state==='done'||st.state==='no_results')cls='done';
+    var ic=cls==='done'?'✔':(cls==='on'?'<span class="hg">⌛</span>':PICON[p[0]]),arr=k<vis.length-1?'<span class="sarr'+(cls==='done'?' go':'')+'" aria-hidden="true">➜</span>':'';
+    return '<span class="step '+cls+'" title="'+esc(p[1])+(cls==='done'?' – complete':cls==='on'?' – in progress':' – pending')+'"><span class="si" aria-hidden="true">'+ic+'</span>'+p[1]+'</span>'+arr}).join('');
+  $('.bar').classList.toggle('run',running);$('.bar').classList.toggle('fin',!running&&st.state==='done');
   var tot=st.phase_total||0,dn=st.phase_done||0,w=running&&tot?Math.min(100,dn/tot*100):(st.state==='done'||st.state==='no_results'?100:0);
   $('#barFill').style.width=w+'%';
   var txt='';
@@ -650,7 +691,7 @@ function renderSnap(){var tb=$('#snapBody');if(!tb)return;var all=snapData(),f={
   $$('#snapTbl .th').forEach(function(b){var on=b.getAttribute('data-sort')===k;b.querySelector('.ar').textContent=on?(d>0?'▲':'▼'):''});
   var res=S.results,hasInfo=all.some(function(r){return r.has});
   $('#snapInfo').textContent=res&&all.length?'('+rows.length+(rows.length!==all.length?' of '+all.length:'')+' tickers)':'';
-  $('#snapNote').textContent=res?(hasInfo?'Price, change and volume are as of the live-price refresh at the start of the option phase (after the 09:45 ET wait), not live. Analyst data is third-party opinion, not advice; ETFs show N/A. A dash means the data was not available.':'This run has no snapshot data (it was produced before this table existed, or the lookups were switched off). Run a new scan to fill it.'):'';
+  $('#snapNote').textContent=res?(hasInfo?'Click or tap a column name to sort (again for descending, again to clear); use the boxes under the names to filter. Price, change and volume are as of the live-price refresh at the start of the option phase (after the 09:45 ET wait), not live. Analyst data is third-party opinion, not advice; ETFs show N/A. A dash means the data was not available.':'This run has no snapshot data (it was produced before this table existed, or the lookups were switched off). Run a new scan to fill it.'):'';
   function dash(){return '<span class="nd">–</span>'}
   function sg(v,fmt){if(!isNum(v))return dash();var c=v>0?'pos':v<0?'neg':'';return '<span class="'+c+'">'+(v>0?'▲ ':v<0?'▼ ':'')+fmt(Math.abs(v))+'</span>'}
   tb.innerHTML=rows.length?rows.map(function(r){
@@ -669,6 +710,7 @@ function loadSettings(){return api('/api/settings').then(function(r){if(r.ok){S.
 function showVal(spec,v){if(spec.type==='bool')return !!v;if(spec.type==='multichoice')return Array.isArray(v)?v:[];if(spec.pct&&isNum(v))return +(v*100).toFixed(4);return v}
 function renderSettings(){var st=S.settings;if(!st)return;setSummary();var running=!!(S.status&&S.status.state==='running'),can=!!(S.status&&S.status.write_enabled&&!S.demo&&!running),groups={},order=[];S.canEdit=can;
   st.schema.forEach(function(s){if(!groups[s.group]){groups[s.group]=[];order.push(s.group)}groups[s.group].push(s)});
+  var GORD=['Stock filters','Scope and counts','Spread rules','Option filters','Position sizing'],gi=function(g){var i=GORD.indexOf(g);return i<0?99:i};order.sort(function(x,y){return gi(x)-gi(y)});
   $('#setForm').innerHTML=order.map(function(g){return '<h3>'+esc(g)+'</h3><div class="settings">'+groups[g].map(function(s){
     var v=showVal(s,st.effective[s.key]),def=showVal(s,st.defaults[s.key]),mod=Object.prototype.hasOwnProperty.call(st.overrides,s.key),id='set_'+s.key,dis=can?'':' disabled',inp;
     if(s.type==='bool')inp='<input id="'+id+'" type="checkbox"'+(v?' checked':'')+dis+'>';
@@ -868,9 +910,12 @@ var FUN=[
   function paint(){var it=FUN[order[pos]];last=order[pos];$('#funK').textContent=it[0];$('#funT').textContent=it[0]==='Quote'?'\u201c'+it[1]+'\u201d':it[1];$('#funB').textContent=(it[2]&&it[2]!=='Joke')?'\u2014 '+it[2]:''}
   function show(){if(reduce){paint();return}el.classList.add('out');setTimeout(function(){paint();el.classList.remove('out')},250)}
   function next(){pos++;if(pos>=order.length)shuf();show()}
+  function prev(){pos--;if(pos<0)pos=order.length-1;show()}
   function start(){clearInterval(tmr);tmr=setInterval(function(){if(!document.hidden)next()},5000)}
   shuf();paint();start();
   el.addEventListener('click',function(){next();start()});
+  $('#funNext').onclick=function(){next();start()};$('#funPrev').onclick=function(){prev();start()};
+  el.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();prev();start()}else if(e.key==='ArrowRight'){e.preventDefault();next();start()}});
   el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();next();start()}});el.tabIndex=0;
 })();
 /* ---------- init ---------- */

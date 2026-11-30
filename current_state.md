@@ -54,3 +54,7 @@
 - Backups: backup/*_20261129b.* (pre-change .py/.html). Tests: test_enrich_offline.py (29), others unchanged and passing in sandbox.
 - Next: user runs all 4 offline tests + probe; first live Monday run; check logs line "Ticker info table: ...".
 - 2026-11-29: enrich.py now falls back to Finnhub 3MonthAverageTradingVolume (millions -> shares) when Yahoo's 3M avg volume is missing (same single /stock/metric call as the 52-wk fallback). test_enrich_offline.py = 31 tests. Backups: backup/*_20261129c.py. Probe confirmed Finnhub fields (profile2 name/marketCapitalization, recommendation counts, 52WeekHigh/Low). Next: Monday live run.
+
+## 2026-11-30: UI pass after the first live run
+- First live run OK (under 90 min; second run faster from the cached ticker universe).
+- Dashboard: Screener Results (was Ticker snapshot) now above Candidates; intro renamed "How does it work?"; new subtitle; quote box has prev/next arrows; settings groups reordered (Stock filters, Scope and counts first); flow arrows and icons on phase chips; hourglass on Start and pill while running, Done state after; back-to-top button. Backup: backup/dashboard_20261130.html.

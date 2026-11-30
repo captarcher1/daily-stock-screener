@@ -10,7 +10,7 @@ Liquid. Uptrending. Conservatively priced. No AI picking trades, no orders place
 
 > 🖼️ Screenshots show the dashboard's built-in **demo mode** (`dashboard.html?demo=1`) with generated sample data, not real market data.
 
-_README last synced to the code and `config.py`: 2026-11-29 (dashboard redesign, top-5 pager, ticker snapshot table). The screenshots below predate the redesign and show the old look; they will be refreshed._
+_README last synced to the code and `config.py`: 2026-11-30 (Screener Results table, flow-arrow scanner, refreshed screenshots)._
 
 ## 🎯 Why this exists
 
@@ -19,6 +19,33 @@ Finding a handful of decent bull put spreads by hand means opening thousands of 
 - Bull put credit spreads are the primary strategy. Cash-secured puts are the secondary one.
 - Pricing is conservative (short bid − long ask), long-leg liquidity is strict, and earnings through expiry are excluded.
 - There is no AI/LLM step in this folder, and it places no orders.
+
+## 💎 What you get: hours back, every trading day
+
+**One tool replaces a day of tab-hopping.** Instead of screening thousands of symbols in one site, checking charts and earnings dates in another, opening option chains at your broker and rebuilding spreads by hand, you press **Start scan** and come back to a ranked, news-annotated shortlist.
+
+| | Manual, multi-app workflow | This tool |
+|---|---|---|
+| Starting universe | You pick a few dozen names you happen to know | Every listed symbol on the exchanges you choose (thousands), checked the same way every time |
+| Stock screening (price, volume, trend, earnings blackout) | 30-60 min to set up and re-run a web screener, then eyeball results | Automatic, rule-based, repeatable |
+| Chart / earnings / sector sanity checks | ~3 min per ticker × ~40-60 tickers = **2-3 h** | Built in; nothing to open |
+| Option chains (pick expiry, scan strikes, check open interest and bid-ask, build the spread, work out credit, risk and return) | ~8 min per ticker × ~30-40 tickers = **4-5 h** | Chains scanned for you, spreads built and priced conservatively (short bid minus long ask) |
+| Return on risk and probability of profit | Calculator or spreadsheet per trade | Calculated and ranked for every candidate |
+| News check | ~2 min per ticker = **~40 min** | Headlines next to each candidate |
+| Writing it all up / comparing across brokers | 30-45 min | Sort, filter, tick, **copy or export CSV** |
+| **Your hands-on time per day** | **roughly 3-4 hours** (estimate) | **about 10-20 minutes to review the results** |
+| Unattended machine time | none | roughly 90 minutes for a cold run (first live run); later runs the same day reuse the cache and finish faster |
+
+**Estimated time saved:** about **3 hours per scan day** versus doing the same screen by hand. Over a trading week that is on the order of **12-15 hours**, and it makes a full-market screen practical at all: a person cannot realistically open thousands of option chains.
+
+### What this changes in practice
+- 🧹 **Guesswork out.** The same filters (liquidity, uptrend, price cap, earnings blackout, strict long-leg liquidity) are applied to every symbol, every day, so nothing is skipped because you were tired or in a hurry.
+- 🎯 **Only the best candidates surface.** Of thousands of symbols, you see a short list that passed *your* configured rules, ranked by **return on risk** with the **modeled probability of profit** beside it, so you can compare trades on risk and reward rather than on a hunch.
+- 🧩 **Multiple ideas per ticker.** Several bull put credit spreads and cash-secured puts are listed per ticker (top 5 tickers first, expand for more), so you can choose strikes and expiries that fit your risk.
+- 🧭 **One screen instead of five apps.** Results table, candidate contracts, company headlines and the Copy/Export tray are on one page, reachable from your phone.
+- 🔁 **Repeatable.** Change a rule, hit Start, and the cached stock-filter stage means the re-run does not repeat the heavy download.
+
+> It saves research time. It does not predict outcomes or guarantee profit; probabilities are model estimates from delayed quotes, you make every trade decision, and it places no orders.
 
 ## ✨ Features
 
@@ -31,21 +58,41 @@ Finding a handful of decent bull put spreads by hand means opening thousands of 
 - 📊 **Two-sheet Excel output** — Bull Put Spreads, then CSP Candidates, with position sizing.
 - 📱 **Live dashboard** — start and stop scans, watch progress and the log, pick contracts and copy or export them; works on a phone over Tailscale. Redesigned 2026-11-29 (clean white-and-blue light theme, slate dark theme, hover and focus feedback on every control).
 - 🏆 **Top 5 first** — each candidate column shows the 5 best tickers with **More (5)** and **Collapse**; clicking a ticker or a trade line filters the news to that ticker.
-- 📋 **Ticker snapshot table** — a collapsible, sortable, filterable table of the final tickers: last price, change, volume, 3-month average volume, market cap, 52-week range, exchange and analyst consensus.
+- 📋 **Screener Results table** — a collapsible, sortable, filterable table of the final tickers: last price, change, volume, 3-month average volume, market cap, 52-week range, exchange and analyst consensus.
 - ⚙️ **Editable settings** — change credit %, caps, DTE, delta and more from the page; no code edits. Compact tiles; each setting's help, "next run / default" and "modified" note sits behind an (i) icon next to its title (hover, tap or keyboard).
 - 🌗 **Light, dark or auto theme** and a first-visit "not financial advice" gate.
 
 ## 🖼️ Visual tour
 
+### Scanner
+Start/Stop, phase chips with ➜ arrows (a flipping hourglass on the active step, a check when finished), progress bar, live log, metric cards and the funnel. The quote/fact box at the top has ‹ › buttons.
+
+[![Dashboard: scanner](docs/screenshots/dashboard-scanner.png)](docs/screenshots/dashboard-scanner.png)
+
+### Screener Results table
+One row per final ticker. **Click or tap a column name to sort** (again for descending, again to clear); the boxes under the names filter by text, number range, 52-week position, exchange or analyst view.
+
+[![Screener Results](docs/screenshots/dashboard-results.png)](docs/screenshots/dashboard-results.png)
+
+**Analyst filter:** pick Buy, Hold, Sell or N/A (ETFs and index symbols have no analyst data).
+
+[![Analyst filter open](docs/screenshots/dashboard-results-analyst-filter.png)](docs/screenshots/dashboard-results-analyst-filter.png)
+
 ### Candidates in two columns
-Bull put spreads on the left, cash-secured puts on the right. Tap a ticker to expand its contracts, tick the ones you like, then copy or export them.
+Bull put spreads on the left, cash-secured puts on the right, top 5 tickers first (More / Collapse). Tap a ticker to expand its contracts and filter the news to it, tick the ones you like, then copy or export them.
 
 [![Dashboard: candidates](docs/screenshots/dashboard-candidates.png)](docs/screenshots/dashboard-candidates.png)
 
+**Sector filter:** narrow the candidates to one sector (sort and search sit beside it).
+
+[![Sector filter open](docs/screenshots/dashboard-candidates-sector-filter.png)](docs/screenshots/dashboard-candidates-sector-filter.png)
+
 ### On your phone
-One scrollable page; the two columns become a toggle on narrow screens.
+One scrollable page; the two columns become a toggle on narrow screens. Dark theme shown.
 
 <img src="docs/screenshots/dashboard-mobile-dark.png" alt="Dashboard on a phone, dark theme" width="320">
+
+> Dropdown screenshots show the list expanded for illustration; on your device the browser draws its own native list.
 
 ## 📡 Data Sources
 
@@ -171,7 +218,7 @@ start_dashboard.bat          # or: python dashboard.py     ->  http://localhost:
 stop_dashboard.bat           # stops the web server only; a running scan keeps going
 ```
 
-**Sections, top to bottom:** Scanner (Start/Stop, phase progress with ETA, live log, five metric cards, funnel, "why stocks were dropped") → Candidates (bull put spreads and cash-secured puts in two columns; tap a ticker to expand its contracts; tick contracts to total them and copy or export CSV) → Ticker snapshot (collapsed table, see below) → News (per-ticker chips and headline cards; the top headlines also sit inside each expanded ticker) → Settings, Help, About (the ☰ menu jumps to them, plus a collapsible **Introduction** with the end goal and key features at the very top of the page). On a narrow screen the two columns become a Bull put spreads / Cash-secured puts toggle.
+**Sections, top to bottom:** Scanner (Start/Stop, phase progress with ETA, live log, five metric cards, funnel, "why stocks were dropped") → Screener Results (collapsed table, see below) → Candidates (bull put spreads and cash-secured puts in two columns; tap a ticker to expand its contracts; tick contracts to total them and copy or export CSV) → News (per-ticker chips and headline cards; the top headlines also sit inside each expanded ticker) → Settings, Help, About (the ☰ menu jumps to them, plus a collapsible **Introduction** with the end goal and key features at the very top of the page). On a narrow screen the two columns become a Bull put spreads / Cash-secured puts toggle.
 
 **Metrics:** tickers screened (symbols fetched on both exchanges), tickers in the final cut, universe scan time (stock filters), option-chain time, and total time to output. Past runs (last 10) are in the run selector.
 
@@ -187,15 +234,23 @@ stop_dashboard.bat           # stops the web server only; a running scan keeps g
 - **Tick the checkbox** to select a trade for the Copy / Export tray. Clicking the line itself no longer toggles the checkbox.
 - Tickers and trade lines alternate background colours; hovering and keyboard focus highlight a row.
 
-### Ticker snapshot table
+### Screener Results table (formerly "Ticker snapshot")
 A collapsed card between Candidates and News. One row per final ticker: **Symbol, Name, Last Price, Change, Change %, Volume, Avg Vol (3M), Market Cap, 52-Week Range (with a position marker), Exchange, Analyst**.
 - **Meaning of the numbers:** price, change and volume are as of the live-price refresh at the start of the option phase (after the 09:45 ET wait), **not live**. Change = last price minus the previous day's close (blank if the live refresh failed). Volume is the partial day at that moment. Gains and losses carry ▲/▼ as well as colour.
 - **Analyst:** majority label (Buy / Hold / Sell) from the newest month of Finnhub counts, with the counts beside it and the exact split in the tooltip. ETFs and the always-scanned index symbols show **N/A**. This is third-party opinion, not advice.
 - **Dashes** mean the data was not available (for example ETF market cap).
-- **Filters:** text boxes for Symbol and Name; min/max boxes for price, change, change %, volume, average volume and market cap (accept `k`, `m`, `b`, `t`, e.g. `2.5t`, `200m`); dropdowns for the 52-week position (near low / middle / near high), exchange and analyst. **Clear filters** resets everything. Click a column title to sort ascending, again for descending, again to clear.
-- Clicking a symbol filters the news to it. On a phone the table scrolls sideways with the Symbol column pinned.
+- **Filters:** text boxes for Symbol and Name; min/max boxes for price, change, change %, volume, average volume and market cap (accept `k`, `m`, `b`, `t`, e.g. `2.5t`, `200m`); dropdowns for the 52-week position (near low / middle / near high), exchange and analyst. **Clear filters** resets everything. Click or tap a column name to sort ascending, again for descending, again to clear.
+- **Click or tap a column name to sort.** Clicking a symbol filters the news to it. On a phone the table scrolls sideways with the Symbol column pinned.
 - Older results (made before this feature) show a note instead of data until the next scan. P/E and PEG are intentionally not included.
 - The data is collected by `enrich.py` after ranking and caps, stored under `info` in `results/latest.json`, and is fail-soft: a failed lookup leaves a dash and never stops a scan. Switch it off with `TICKER_INFO_ENABLED = False` in `config.py`.
+
+### Look and feel (2026-11-30 additions)
+- The top card is now **How it works**, with a four-step "How to use it" list (review criteria, Start scan, review Screener Results and Candidates, decide on your own platform); the page subtitle reads "A rules-based configurable candidates scanner for put credit spreads and cash-secured puts".
+- **Quotes/facts box:** ‹ and › buttons at both ends (and the Left/Right arrow keys) step to the previous or next item; it still auto-advances.
+- **Scanner flow:** the phase chips (Preflight, Stock filters, Waiting for open, Option chains, Output) have icons and ➜ arrows; finished steps turn green with a check, the current step shows a flipping hourglass, and the progress bar is striped while running and green when done.
+- **Start button and status pill:** while a scan runs, both show a flipping hourglass. When a scan finishes, the button shows "Done · scan again" for 15 seconds with a green "Scan complete" banner; the pill keeps a check (done), cross (failed), square (stopped) or warning icon.
+- **Settings order:** Stock filters, Scope and counts, Spread rules, Option filters, Position sizing.
+- Section headings have icons and the menu lists every section.
 
 ### Look and feel (2026-11-29 redesign)
 Light theme: plain white with a cool blue accent. Dark theme: slate with a soft blue accent. Fonts are the system font stack (no web fonts, so the page stays self-contained); numbers use tabular figures. Buttons, cards, rows, funnel bars, progress steps and news cards respond to hover and keyboard focus; motion switches off when the system asks for reduced motion. The change was CSS and markup only: no feature was removed.
@@ -527,7 +582,7 @@ Daily_Stock_Screener/
 - [ ] The snapshot table's live-data path (`fast_info` extras, Finnhub profile/analyst/metric calls) is covered by offline tests and a Finnhub field probe, but has not yet run in a live scan. Check the "Ticker info table:" log line and look for unexpected dashes after the first live run.
 - [ ] Snapshot volume is the partial day at the time of the price refresh, and Yahoo's volume and 52-week figures can differ slightly from your broker's; Finnhub's 52-week range and Yahoo's use different methods.
 - [ ] Analyst "Buy/Hold/Sell" is a simple majority of the newest month's counts from Finnhub; it is not a price target and not advice.
-- [ ] The redesign and the Settings (i) popups were tested in a headless browser at desktop and phone widths, not yet on your phone over Tailscale. README screenshots still show the old look.
+- [ ] The redesign and the Settings (i) popups were tested in a headless browser at desktop and phone widths, not yet on your phone over Tailscale.
 
 ## 🔌 API Notes
 
