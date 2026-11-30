@@ -10,8 +10,6 @@ Liquid. Uptrending. Conservatively priced. No AI picking trades, no orders place
 
 > 🖼️ Screenshots show the dashboard's built-in **demo mode** (`dashboard.html?demo=1`) with generated sample data, not real market data.
 
-_README last synced to the code and `config.py`: 2026-11-30 (Screener Results table, flow-arrow scanner, refreshed screenshots)._
-
 ## 🎯 Why this exists
 
 Finding a handful of decent bull put spreads by hand means opening thousands of option chains. This tool does the grind: it filters ~3,000+ listed symbols down to liquid, moderately volatile, uptrending stocks, scans their option chains, and hands you a short ranked list to look at. You make every trade decision.
@@ -33,10 +31,10 @@ Finding a handful of decent bull put spreads by hand means opening thousands of 
 | Return on risk and probability of profit | Calculator or spreadsheet per trade | Calculated and ranked for every candidate |
 | News check | ~2 min per ticker = **~40 min** | Headlines next to each candidate |
 | Writing it all up / comparing across brokers | 30-45 min | Sort, filter, tick, **copy or export CSV** |
-| **Your hands-on time per day** | **roughly 3-4 hours** (estimate) | **about 10-20 minutes to review the results** |
-| Unattended machine time | none | roughly 90 minutes for a cold run (first live run); later runs the same day reuse the cache and finish faster |
+| **Your hands-on time per day** | **roughly 4-5 hours** (estimate) | **about 10-20 minutes to review the results** |
+| Unattended machine time | none | roughly 90 minutes for a cold run (observed on a live run); later runs the same day reuse the cache and finish faster |
 
-**Estimated time saved:** about **3 hours per scan day** versus doing the same screen by hand. Over a trading week that is on the order of **12-15 hours**, and it makes a full-market screen practical at all: a person cannot realistically open thousands of option chains.
+**Estimated time saved:** about **4 hours per scan day** versus doing the same screen by hand. Over a trading week that is on the order of **12-15 hours**, and it makes a full-market screen practical at all: a person cannot realistically open thousands of option chains.
 
 ### What this changes in practice
 - 🧹 **Guesswork out.** The same filters (liquidity, uptrend, price cap, earnings blackout, strict long-leg liquidity) are applied to every symbol, every day, so nothing is skipped because you were tired or in a hurry.
@@ -56,7 +54,7 @@ Finding a handful of decent bull put spreads by hand means opening thousands of 
 - 🛡️ **Guardrails** — strict long-leg liquidity, earnings-through-expiry check, sector cap, optional total ticker cap, provider health checks and a circuit breaker.
 - 📰 **News next to every candidate** — headlines attached to each ticker, also exported to CSV.
 - 📊 **Two-sheet Excel output** — Bull Put Spreads, then CSP Candidates, with position sizing.
-- 📱 **Live dashboard** — start and stop scans, watch progress and the log, pick contracts and copy or export them; works on a phone over Tailscale. Redesigned 2026-11-29 (clean white-and-blue light theme, slate dark theme, hover and focus feedback on every control).
+- 📱 **Live dashboard** — start and stop scans, watch progress and the log, pick contracts and copy or export them; works on a phone over Tailscale. Clean white-and-blue light theme, slate dark theme, and hover and focus feedback on every control.
 - 🏆 **Top 5 first** — each candidate column shows the 5 best tickers with **More (5)** and **Collapse**; clicking a ticker or a trade line filters the news to that ticker.
 - 📋 **Screener Results table** — a collapsible, sortable, filterable table of the final tickers: last price, change, volume, 3-month average volume, market cap, 52-week range, exchange and analyst consensus.
 - ⚙️ **Editable settings** — change credit %, caps, DTE, delta and more from the page; no code edits. Compact tiles; each setting's help, "next run / default" and "modified" note sits behind an (i) icon next to its title (hover, tap or keyboard).
@@ -98,25 +96,27 @@ One scrollable page; the two columns become a toggle on narrow screens. Dark the
 
 | Data | Source |
 |------|--------|
-| Symbol lists (with type), earnings calendar, company profile (sector), company news | **Finnhub** (API key required) |
+| Symbol lists (with type), earnings calendar, company profile (sector), company news | **Finnhub** (API key required -- Free tier works) |
 | Option chains (IV, greeks, bid/ask, open interest) | **yfinance** (primary), falling back to **CBOE delayed quotes** (public JSON, no key) |
 | Price (last close, live refresh for survivors), 30-day avg volume, SMA, 252-day HV for the IV-rank proxy | **yfinance** (Yahoo Finance, no key), one history download per symbol |
-| Snapshot table, from the live-price refresh: volume so far, 52-week high/low, 3-month average volume | **yfinance** `fast_info`, read from the same 1-year price frame as the live price (no extra request; `previous_close` is deliberately not used because it triggers a separate request) |
-| Snapshot table, final tickers only: market cap, name fallback | **Finnhub** `/stock/profile2` (market cap in USD millions), cached 14 days |
-| Snapshot table: analyst recommendation counts (strong buy / buy / hold / sell / strong sell, newest month) | **Finnhub** `/stock/recommendation`, cached 2 days. ETFs return nothing and show N/A |
-| Snapshot table fallback: 52-week high/low, 3-month average volume (in millions of shares) | **Finnhub** `/stock/metric`, only when Yahoo's value is missing |
-| Snapshot table: name and exchange | The Finnhub symbol list already loaded in stage 1 (exchange code mapped to NYSE, Nasdaq, NYSE American, NYSE Arca, Cboe BZX) |
+| Screener Results table, from the live-price refresh: volume so far, 52-week high/low, 3-month average volume | **yfinance** `fast_info`, read from the same 1-year price frame as the live price (no extra request; `previous_close` is deliberately not used because it triggers a separate request) |
+| Screener Results table, final tickers only: market cap, name fallback | **Finnhub** `/stock/profile2` (market cap in USD millions), cached 14 days |
+| Screener Results table: analyst recommendation counts (strong buy / buy / hold / sell / strong sell, newest month) | **Finnhub** `/stock/recommendation`, cached 2 days. ETFs return nothing and show N/A |
+| Screener Results table fallback: 52-week high/low, 3-month average volume (in millions of shares) | **Finnhub** `/stock/metric`, only when Yahoo's value is missing |
+| Screener Results table: name and exchange | The Finnhub symbol list already loaded in stage 1 (exchange code mapped to NYSE, Nasdaq, NYSE American, NYSE Arca, Cboe BZX) |
 
-- The Finnhub fields used by the snapshot table were checked against a real response on 2026-11-29 with `python probe_finnhub_fields.py` (AAPL and QQQ). That script prints field names and sample values only, never the key.
+## Build Notes
 
-- Finnhub's candle endpoint requires a paid plan, so candles use yfinance. Stage 1 uses `yahoo_fetch.fetch_stage1_metrics`; `fetchers.fetch_daily_candles` remains for the legacy path.
 
-> ⚠️ Finnhub's `/stock/option-chain` returned **403 Forbidden for every ticker on 2026-11-26** (not available on the current plan), which is why that run produced no candidates. Chains now come from yfinance, with CBOE as fallback. Set `OPTION_DATA_PROVIDER = 'finnhub'` only if you upgrade.
+> ⚠️ Finnhub's candle endpoint requires a paid plan, so candles use yfinance. Stage 1 uses `yahoo_fetch.fetch_stage1_metrics`; `fetchers.fetch_daily_candles` remains for the legacy path.
 >
-> ⚠️ **CBOE currently returns a Cloudflare 403 block** (seen 2026-11-27, including in a normal browser). It is kept only as a fallback; the screener does not try to evade the block. It is also disabled automatically after repeated failures (see Provider health).
-
-- yfinance quotes can be stale or show zero bid/ask outside market hours, so run during US market hours.
-- CBOE's JSON is a public but undocumented endpoint with no service guarantee. yfinance chains carry no greeks, so delta/gamma/theta are computed with Black-Scholes from the quoted IV (using `RISK_FREE_RATE`).
+> ⚠️ Finnhub's `/stock/option-chain` data is not available on the free tier plan. Option chains come from yfinance, with CBOE as fallback. Set `OPTION_DATA_PROVIDER = 'finnhub'` only if you upgrade.
+>
+> ⚠️ **CBOE sometimes  returns a Cloudflare 403 block**. It is kept only as a fallback; the screener does not try to evade the block. It is also disabled automatically after repeated failures (see Provider health).
+>
+> ⚠️ yfinance quotes can be stale or show zero bid/ask outside market hours, so run during US market hours.
+>
+> ⚠️  CBOE's JSON is a public but undocumented endpoint with no service guarantee. yfinance chains carry no greeks, so delta/gamma/theta are computed with Black-Scholes from the quoted IV (using `RISK_FREE_RATE`).
 
 ## 🚀 Quick Start
 
@@ -180,7 +180,7 @@ Every run does all of the following:
 3. Exports the company-news CSV (always; there is no switch for it)
 4. If at least one contract qualifies: saves the Excel file, appends to the history CSV, and sends the email (if enabled)
 
-A full run makes several API calls per ticker and is rate-limited, so it is long-running (the 2026-11-26 run took about 3.9 hours); watch the dated `.log` file for progress.
+A full run makes several API calls per ticker and is rate-limited, so it is long-running (a cold run took about 90 minutes on a live market day; runs that reuse the same-day cache are faster); watch the dated `.log` file for progress.
 
 Built-in safeguards:
 - **Preflight:** option data is checked before the stock filter; a failure stops the run (exit code 1) in seconds.
@@ -218,11 +218,11 @@ start_dashboard.bat          # or: python dashboard.py     ->  http://localhost:
 stop_dashboard.bat           # stops the web server only; a running scan keeps going
 ```
 
-**Sections, top to bottom:** Scanner (Start/Stop, phase progress with ETA, live log, five metric cards, funnel, "why stocks were dropped") → Screener Results (collapsed table, see below) → Candidates (bull put spreads and cash-secured puts in two columns; tap a ticker to expand its contracts; tick contracts to total them and copy or export CSV) → News (per-ticker chips and headline cards; the top headlines also sit inside each expanded ticker) → Settings, Help, About (the ☰ menu jumps to them, plus a collapsible **Introduction** with the end goal and key features at the very top of the page). On a narrow screen the two columns become a Bull put spreads / Cash-secured puts toggle.
+**Sections, top to bottom:** Scanner (Start/Stop, phase progress with ETA, live log, five metric cards, funnel, "why stocks were dropped") → Screener Results (collapsed table, see below) → Candidates (bull put spreads and cash-secured puts in two columns; tap a ticker to expand its contracts; tick contracts to total them and copy or export CSV) → News (per-ticker chips and headline cards; the top headlines also sit inside each expanded ticker) → Settings, Help, About (the ☰ menu jumps to them, plus a collapsible **How it works** card with the end goal, a four-step "How to use it" list and key features at the very top of the page). On a narrow screen the two columns become a Bull put spreads / Cash-secured puts toggle.
 
 **Metrics:** tickers screened (symbols fetched on both exchanges), tickers in the final cut, universe scan time (stock filters), option-chain time, and total time to output. Past runs (last 10) are in the run selector.
 
-**Disclaimer:** the first visit in each browser shows a full disclaimer pop-up (educational tool, hobbyist-built, no advice, simplified model, as-is, at your own risk) that must be ticked before the page is usable. The acknowledgement is stored in that browser; the wording was updated on 2026-11-27, so earlier acknowledgements are asked again.
+**Disclaimer:** the first visit in each browser shows a full disclaimer pop-up (educational tool, hobbyist-built, no advice, simplified model, as-is, at your own risk) that must be ticked before the page is usable. The acknowledgement is stored in that browser; if the wording is ever updated, earlier acknowledgements are asked again.
 
 **Theme:** Auto (follows the device), Light or Dark; stored per browser.
 
@@ -231,29 +231,20 @@ stop_dashboard.bat           # stops the web server only; a running scan keeps g
 ### Candidates: top 5, click-to-filter, zebra rows
 - Each column shows the **top 5 tickers**. **More (n)** adds 5 more each click; **Collapse** returns to 5 and scrolls back to the candidates. Both buttons are always shown once a column has more than 5 tickers; Collapse is greyed out at 5 and More once everything is shown. Changing the search, sector or sort resets both columns to 5. Contracts you ticked in tickers that are currently hidden still count in the tray and exports.
 - **Click-to-filter:** clicking a ticker header filters the News section to that ticker (clicking again, or collapsing it, clears the filter); clicking a trade line filters the news and highlights the line (clicking it again clears). The News heading shows `filtered: XYZ`. Clicking does not scroll; the 📰 chip still jumps to the news.
-- **Tick the checkbox** to select a trade for the Copy / Export tray. Clicking the line itself no longer toggles the checkbox.
+- **Tick the checkbox** to select a trade for the Copy / Export tray. Clicking the line itself does not toggle the checkbox; it filters the news and highlights the line instead.
 - Tickers and trade lines alternate background colours; hovering and keyboard focus highlight a row.
 
-### Screener Results table (formerly "Ticker snapshot")
+### Screener Results table 
 A collapsed card between Candidates and News. One row per final ticker: **Symbol, Name, Last Price, Change, Change %, Volume, Avg Vol (3M), Market Cap, 52-Week Range (with a position marker), Exchange, Analyst**.
 - **Meaning of the numbers:** price, change and volume are as of the live-price refresh at the start of the option phase (after the 09:45 ET wait), **not live**. Change = last price minus the previous day's close (blank if the live refresh failed). Volume is the partial day at that moment. Gains and losses carry ▲/▼ as well as colour.
 - **Analyst:** majority label (Buy / Hold / Sell) from the newest month of Finnhub counts, with the counts beside it and the exact split in the tooltip. ETFs and the always-scanned index symbols show **N/A**. This is third-party opinion, not advice.
 - **Dashes** mean the data was not available (for example ETF market cap).
 - **Filters:** text boxes for Symbol and Name; min/max boxes for price, change, change %, volume, average volume and market cap (accept `k`, `m`, `b`, `t`, e.g. `2.5t`, `200m`); dropdowns for the 52-week position (near low / middle / near high), exchange and analyst. **Clear filters** resets everything. Click or tap a column name to sort ascending, again for descending, again to clear.
 - **Click or tap a column name to sort.** Clicking a symbol filters the news to it. On a phone the table scrolls sideways with the Symbol column pinned.
-- Older results (made before this feature) show a note instead of data until the next scan. P/E and PEG are intentionally not included.
 - The data is collected by `enrich.py` after ranking and caps, stored under `info` in `results/latest.json`, and is fail-soft: a failed lookup leaves a dash and never stops a scan. Switch it off with `TICKER_INFO_ENABLED = False` in `config.py`.
 
-### Look and feel (2026-11-30 additions)
-- The top card is now **How it works**, with a four-step "How to use it" list (review criteria, Start scan, review Screener Results and Candidates, decide on your own platform); the page subtitle reads "A rules-based configurable candidates scanner for put credit spreads and cash-secured puts".
-- **Quotes/facts box:** ‹ and › buttons at both ends (and the Left/Right arrow keys) step to the previous or next item; it still auto-advances.
-- **Scanner flow:** the phase chips (Preflight, Stock filters, Waiting for open, Option chains, Output) have icons and ➜ arrows; finished steps turn green with a check, the current step shows a flipping hourglass, and the progress bar is striped while running and green when done.
-- **Start button and status pill:** while a scan runs, both show a flipping hourglass. When a scan finishes, the button shows "Done · scan again" for 15 seconds with a green "Scan complete" banner; the pill keeps a check (done), cross (failed), square (stopped) or warning icon.
-- **Settings order:** Stock filters, Scope and counts, Spread rules, Option filters, Position sizing.
-- Section headings have icons and the menu lists every section.
-
-### Look and feel (2026-11-29 redesign)
-Light theme: plain white with a cool blue accent. Dark theme: slate with a soft blue accent. Fonts are the system font stack (no web fonts, so the page stays self-contained); numbers use tabular figures. Buttons, cards, rows, funnel bars, progress steps and news cards respond to hover and keyboard focus; motion switches off when the system asks for reduced motion. The change was CSS and markup only: no feature was removed.
+### Look and feel
+Light theme: plain white with a cool blue accent. Dark theme: slate with a soft blue accent. Fonts are the system font stack (no web fonts, so the page stays self-contained); numbers use tabular figures. Buttons, cards, rows, funnel bars, progress steps and news cards respond to hover and keyboard focus; motion switches off when the system asks for reduced motion.
 
 ### Page behavior notes
 - **Start scan** greys out and reads "Running…" while a scan is in progress (including scans started by the scheduler).
@@ -268,13 +259,13 @@ Settings are shown as compact tiles. Hover (or tap, or Tab to) the (i) beside a 
 
 Edits are saved to `results/settings_override.json` and applied on top of `config.py` at import time, so dashboard-launched and scheduler-launched runs both use them. `config.py` keeps your defaults; "Reset to defaults" deletes the override file. Values are validated (type, range, min ≤ max) and saving is locked while a scan runs. Editable: spread rules (minimum credit as % of max risk, credit basis, widths, long-leg rules), option and stock filters, DTE, delta, IV rank, position sizing, **stocks option-scanned per sector** (`SECTOR_PRESCAN_TOP_N`), **final tickers per sector** (`MAX_SECTOR_CONCENTRATION`), **max final tickers overall** (`MAX_FINAL_TICKERS`, 0 = no cap) and **max contracts per ticker** (`MAX_CONTRACTS_PER_TICKER`). Never editable: API keys, e-mail credentials, file paths, URLs, rate limits.
 
-Three display filters (minimum return on risk, minimum probability of profit, max contracts per ticker) apply instantly to the loaded results and are stored in your browser. They can only tighten what the last scan found; loosening needs a new scan.
+A **Strategies to show** checkbox pair (Bull put spreads, Cash-secured puts, or both) chooses which candidate columns appear; the scan always covers both, this only changes the view, at least one stays ticked, and a single column fills the width (the phone toggle disappears). Three display filters (minimum return on risk, minimum probability of profit, max contracts per ticker) apply instantly to the loaded results and are stored in your browser. They can only tighten what the last scan found; loosening needs a new scan.
 
 ### Reaching it from your phone over Tailscale
 
-1. The PC must be on, with Tailscale running and the dashboard started (`start_dashboard.bat`). The server listens on `0.0.0.0:5058` by default (`DASHBOARD_HOST` / `DASHBOARD_PORT` in `.env` or `config.py`; `127.0.0.1` = this PC only).
+1. The App server must be on, with Tailscale running and the dashboard started (`start_dashboard.bat`). The server listens on `0.0.0.0:5058` by default (`DASHBOARD_HOST` / `DASHBOARD_PORT` in `.env` or `config.py`; `127.0.0.1` = local machine install only).
 2. On the phone, open `http://<PC Tailscale name or 100.x IP>:5058`. Windows Firewall may ask to allow Python on private networks the first time.
-3. **Reading is open to anything that can reach the port** (your tailnet). **Start, Stop and Save settings from any other device require `DASHBOARD_TOKEN`** (set it in `.env`; the page asks for it once and keeps it in that browser). With no token set, other devices are view-only. From this PC, no token is needed.
+3. **Reading is open to anything that can reach the port** (your tailnet). **Start, Stop and Save settings from any other device require `DASHBOARD_TOKEN`** (set it in `.env`; the page asks for it once and keeps it in that browser). With no token set, other devices are view-only. 
 4. Requests that arrive through a proxy such as `tailscale serve` carry forwarding headers and are treated as remote, so the token is still required.
 5. Every change request must carry an `X-Dashboard` header and a matching origin (blocks cross-site requests). The page sets a restrictive Content-Security-Policy.
 6. Do not expose the port to the public internet (no port forwarding, no public tunnel). It is plain HTTP; inside Tailscale the traffic is encrypted by the tailnet, and Tailscale access rules (ACLs) can further limit which of your devices reach this PC.
@@ -331,7 +322,7 @@ Stage 5 (position sizing):
 Stage 6 (output):
     Results sorted by Premium (descending)
 
-Snapshot data (after ranking and caps, before news; config.TICKER_INFO_ENABLED):
+Screener Results data (after ranking and caps, before news; config.TICKER_INFO_ENABLED):
     enrich.py reuses what the scan already holds (live price and previous close, volume / 52-week range /
     3-month average volume from the live-price read, name and exchange from the symbol list) and adds
     cached Finnhub calls for the FINAL tickers only: profile (market cap) and analyst counts, plus one
@@ -342,7 +333,7 @@ Snapshot data (after ranking and caps, before news; config.TICKER_INFO_ENABLED):
 Notes:
 - `Max_Contracts` has a floor of 1, so a contract whose collateral exceeds the risk budget still shows 1.
 - Company news is exported for **every ticker that gets an option-chain scan** (the capped list), even if none of its option contracts qualify. Index symbols (SPX, XSP, SPXW) have no company news.
-- **The sector cap is applied after ranking** (changed 2026-11-27). Previously it was first-come in symbol order, which on 2026-11-26 filled 40 of 46 NYSE sectors before NASDAQ was scanned and let only 6 of 5,712 NASDAQ symbols through.
+- **The sector cap is applied after ranking** so the best-ranked candidates win the cap slots, and one exchange cannot use up the sector slots before the other is scanned.
 - The Finnhub lists also hold preferreds (`PUBLIC`), closed-end funds, warrants, units, rights and mutual-fund tickers (for example `FHAKIX`, which has an empty type). The type filter removes most of these before any price download; the allow-list is `ALLOWED_SYMBOL_TYPES` in `config.py`.
 - SPX, XSP and SPXW are index options, not stock tickers. Yahoo names them `^SPX` / `^XSP`; SPXW weeklies are expected inside the `^SPX` chain (unverified), so SPX and SPXW are scanned once.
 - Sector comes from Finnhub's `finnhubIndustry`; tickers with no value are grouped under `Unknown` and share one concentration bucket. ETFs have no Finnhub sector, so they get their own `ETF` bucket with the same caps (25 pre-scan, 3 final).
@@ -510,7 +501,7 @@ Environment variables (`.env`): `FINNHUB_API_KEY`, `DASHBOARD_TOKEN`, `NOTIFY_EM
 | `MARKET_CALENDAR_CHECK` / `MARKET_CLOSED_BEHAVIOR` | `'on'` / `'stop'` | NYSE calendar check; closed day: `'stop'`, `'warm_cache'` or `'run'` |
 | `EXTRA_MARKET_CLOSED_DATES` | `[]` | Unscheduled closures, `'YYYY-MM-DD'` |
 | `SECTOR_CACHE_TTL_DAYS` / `SECTOR_UNKNOWN_TTL_DAYS` | 90 / 7 | Sector cache lifetimes |
-| `TICKER_INFO_ENABLED` | `True` | Collect the snapshot-table data for the final tickers (fail-soft). `False` = no extra calls, table shows a note |
+| `TICKER_INFO_ENABLED` | `True` | Collect the Screener Results data for the final tickers (fail-soft). `False` = no extra calls, table shows a note |
 | `PROFILE_CACHE_TTL_DAYS` | 14 | Finnhub company profile (market cap) cache lifetime |
 | `ANALYST_CACHE_TTL_DAYS` | 2 | Finnhub analyst-recommendation cache lifetime |
 | `EARNINGS_CACHE_TTL_DAYS` | 2 | Upcoming-earnings cache lifetime |
@@ -543,7 +534,7 @@ Daily_Stock_Screener/
 ├── market_clock.py         NYSE calendar and the 9:45 ET option-phase gate
 ├── stage1.py               type filter, cached stage 1, sectors, pre-cap with lazy earnings, live price refresh
 ├── cache.py                atomic JSON caches (stage-1 metrics, sectors, earnings, known rejects, profiles, analyst)
-├── enrich.py               snapshot-table data for the final tickers (reuses scan data + cached Finnhub calls)
+├── enrich.py               Screener Results data for the final tickers (reuses scan data + cached Finnhub calls)
 ├── config.py               all tunable parameters
 ├── dashboard.py            local web server (status, results, settings, start/stop)
 ├── dashboard.html          the dashboard page (self-contained)
@@ -570,7 +561,7 @@ Daily_Stock_Screener/
 
 - [ ] Windows-specific pieces (process checks, `taskkill`, the `.bat` launchers, Task Scheduler child-process behavior) have not been tested on a real Windows run.
 - [ ] Tailscale access, and whether `tailscale serve` adds forwarding headers, has not been tested end to end.
-- [ ] A full live scan with the new Yahoo-history stage 1 has not been run; real throughput under Yahoo's limits is unmeasured (run `python benchmark_quotes.py --probe` first, and do not retry in a loop while throttled).
+- [ ] Throughput under Yahoo's limits varies with the day and with throttling (run `python benchmark_quotes.py --probe` first, and do not retry in a loop while throttled).
 - [ ] The 9:45 wait, countdown and NYSE calendar are tested offline only (fake clock); the 2026-2027 holidays were checked against nyse.com, later years are computed from the rules. Unscheduled closures need `EXTRA_MARKET_CLOSED_DATES`.
 - [ ] Yahoo's option-quote delay is unverified; a 9:45 scan may show quotes up to ~15 minutes old. Compare a few bid/ask values with your broker.
 - [ ] SPX, XSP and SPXW rely on Yahoo's `^SPX` / `^XSP` price history and option chains; that these work, and that SPXW weeklies appear inside the `^SPX` chain, is unverified.
@@ -579,10 +570,10 @@ Daily_Stock_Screener/
 - [ ] The Finnhub news `source` field is unverified against a live response.
 - [ ] `MAX_CONTRACTS_PER_TICKER` trims only the dashboard data; the Excel file is unaffected.
 - [ ] Stopping the dashboard does not stop a running scan (by design).
-- [ ] The snapshot table's live-data path (`fast_info` extras, Finnhub profile/analyst/metric calls) is covered by offline tests and a Finnhub field probe, but has not yet run in a live scan. Check the "Ticker info table:" log line and look for unexpected dashes after the first live run.
-- [ ] Snapshot volume is the partial day at the time of the price refresh, and Yahoo's volume and 52-week figures can differ slightly from your broker's; Finnhub's 52-week range and Yahoo's use different methods.
+- [ ] The Screener Results data comes from Yahoo `fast_info` and Finnhub profile, analyst and metric calls. Check the "Ticker info table:" log line after a run, and treat unexpected dashes as missing data from those providers.
+- [ ] Screener Results volume is the partial day at the time of the price refresh, and Yahoo's volume and 52-week figures can differ slightly from your broker's; Finnhub's 52-week range and Yahoo's use different methods.
 - [ ] Analyst "Buy/Hold/Sell" is a simple majority of the newest month's counts from Finnhub; it is not a price target and not advice.
-- [ ] The redesign and the Settings (i) popups were tested in a headless browser at desktop and phone widths, not yet on your phone over Tailscale.
+- [ ] Layout checks (including the Settings (i) popups) used a headless browser at desktop and phone widths; verify on your own phone over Tailscale.
 
 ## 🔌 API Notes
 
@@ -591,7 +582,7 @@ Daily_Stock_Screener/
 - **No price history**: symbols Yahoo has no data for are counted as `price_no_data` in the run summary (and remembered as known rejects for a week).
 - **IV Rank proxy**: no historical daily IV is available, so IV rank is `(current ATM IV − 52-week HV low) ÷ (HV high − HV low) × 100`, using 20-day realized volatility from yfinance. This is directionally useful but is not a true IV rank; a paid options-data provider is needed for that.
 - **Sector data**: Finnhub's `finnhubIndustry`, not formal GICS.
-- **Extra Finnhub calls (snapshot table)**: about 2 per non-ETF final ticker on a cold cache (profile, analyst), plus at most 1 metric call when a Yahoo value is missing; cached afterwards, and all of them go through the same 55-calls-per-minute limiter.
+- **Extra Finnhub calls (Screener Results table)**: about 2 per non-ETF final ticker on a cold cache (profile, analyst), plus at most 1 metric call when a Yahoo value is missing; cached afterwards, and all of them go through the same 55-calls-per-minute limiter.
 
 <a id="safety-notes"></a>
 
@@ -600,8 +591,8 @@ Daily_Stock_Screener/
 - No order execution; no brokerage credentials are used.
 - The dashboard is unauthenticated for reading and token-protected for changes from other devices; keep it inside Tailscale (see Dashboard). `results/` can hold trade candidates and your setting overrides; keep it out of version control as well.
 - `.env` holds your API key, dashboard token and email password — never commit it. Add it to `.gitignore` before pushing anywhere.
-- New runs mask tokens in logs. The two older logs that exposed the key (`csp_screener_20260925.log`, `csp_screener_20261126.log`) were redacted on 2026-11-28 and the key was rotated; if you keep OneDrive version history, delete the old versions of those logs.
-- Analyst data in the snapshot table is third-party opinion from published ratings; it is context, not a recommendation.
+- Logs mask tokens. If a key ever appears in an old log or in OneDrive version history, rotate the key and delete those logs or versions.
+- Analyst data in the Screener Results table is third-party opinion from published ratings; it is context, not a recommendation.
 - `master_csp_results.csv` is append-only.
 - Conservative (natural) pricing plus strict long-leg checks and the 10% minimum return on risk can leave few or no spreads on a given day. Check the run-log rejection counts (`spread_leg_rej_*`) before loosening settings.
 - `CS_Max_Contracts` / `CSP_Max_Contracts` have a floor of 1, so a trade can exceed the risk budget.

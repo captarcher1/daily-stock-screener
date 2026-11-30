@@ -211,6 +211,12 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
 .drawer a{display:block}
 @media (max-width:520px){.funbtn{width:32px;font-size:20px}.step{padding:4px 8px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){.hg,.bar.run b{animation:none}}
+
+/* ---- strategy visibility (view only) ---- */
+.chkgrp{display:flex;flex-wrap:wrap;gap:6px 14px;min-height:40px;align-items:center}.chkgrp label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}.chkgrp input{width:auto;min-height:0}
+.cols[data-show=pcs] #colCsp,.cols[data-show=csp] #colPcs{display:none!important}.cols[data-show=pcs],.cols[data-show=csp]{grid-template-columns:1fr}
+.seg.off{display:none!important}
+.fld.wide{grid-column:1/-1}.chkgrp label{white-space:nowrap}
 </style>
 </head>
 <body class="locked">
@@ -391,6 +397,7 @@ table.snaptbl{border-collapse:separate;border-spacing:0;width:100%;min-width:118
     <div class="card">
       <h3 style="margin-top:0">Display filters (apply instantly, this browser only)</h3>
       <div class="settings">
+        <div class="fld wide"><div class="lbl"><label id="dShowL">Strategies to show</label><button type="button" class="info" aria-label="About: Strategies to show" aria-expanded="false">i</button></div><div class="chkgrp" role="group" aria-labelledby="dShowL"><label><input type="checkbox" id="dShowPcs" checked> Bull put spreads</label><label><input type="checkbox" id="dShowCsp" checked> Cash-secured puts</label></div><span class="tip" role="tooltip"><span>Choose which strategy columns appear. The scan always covers both; this only changes what you see. At least one stays on.</span><span class="tmeta">Applies instantly · this browser only</span></span></div>
         <div class="fld"><div class="lbl"><label for="dMinRor">Min return on risk (%)</label><button type="button" class="info" aria-label="About: Min return on risk (%)" aria-expanded="false">i</button></div><input id="dMinRor" type="number" min="0" step="1"><span class="tip" role="tooltip"><span>Hides spreads below this. Can only tighten the last run.</span><span class="tmeta">Applies instantly · this browser only</span></span></div>
         <div class="fld"><div class="lbl"><label for="dMinPop">Min probability of profit (%)</label><button type="button" class="info" aria-label="About: Min probability of profit (%)" aria-expanded="false">i</button></div><input id="dMinPop" type="number" min="0" max="100" step="1"><span class="tip" role="tooltip"><span>Hides spreads below this model estimate.</span><span class="tmeta">Applies instantly · this browser only</span></span></div>
         <div class="fld"><div class="lbl"><label for="dMaxCt">Max contracts per ticker</label><button type="button" class="info" aria-label="About: Max contracts per ticker" aria-expanded="false">i</button></div><input id="dMaxCt" type="number" min="1" step="1"><span class="tip" role="tooltip"><span>Top N per ticker, per column.</span><span class="tmeta">Applies instantly · this browser only</span></span></div>
@@ -734,6 +741,11 @@ $('#setSave').onclick=function(){var st=S.settings,vals={},err=[];if(!st)return;
   if(!Object.keys(vals).length)return setMsg('No changes to save.','');
   post('/api/settings',{values:vals}).then(function(r){if(r.ok){setMsg('Saved. Scan settings take effect on the next run.','ok');loadSettings()}else setMsg((r.data.errors||[r.data.error||'Could not save']).map(esc).join('<br>'),'bad')})};
 $('#setReset').onclick=function(){if(!confirm('Reset all scan settings to the config.py defaults?'))return;post('/api/settings/reset',{}).then(function(r){if(r.ok){setMsg('Reset to defaults.','ok');loadSettings()}else setMsg(esc((r.data.errors||[r.data.error||'Failed']).join(' ')),'bad')})};
+function applyShow(){var v=LS.get('show','pcs,csp')||'pcs,csp',pc=v.indexOf('pcs')>=0,cs=v.indexOf('csp')>=0;if(!pc&&!cs)pc=cs=true;
+  $('#dShowPcs').checked=pc;$('#dShowCsp').checked=cs;var c=$('#cols'),one=pc!==cs;
+  if(one){c.dataset.show=pc?'pcs':'csp';S.view=pc?'pcs':'csp';c.dataset.view=S.view;$$('#seg button').forEach(function(x){x.classList.toggle('on',x.dataset.v===S.view)})}else{c.removeAttribute('data-show')}
+  $('#seg').classList.toggle('off',one)}
+[['dShowPcs','pcs'],['dShowCsp','csp']].forEach(function(p){$('#'+p[0]).onchange=function(){var pc=$('#dShowPcs').checked,cs=$('#dShowCsp').checked;if(!pc&&!cs){this.checked=true;if(p[1]==='pcs')pc=true;else cs=true}LS.set('show',(pc?'pcs':'')+(pc&&cs?',':'')+(cs?'csp':''));applyShow()}});applyShow();
 [['dMinRor','minRor'],['dMinPop','minPop'],['dMaxCt','maxCt']].forEach(function(p){var el=$('#'+p[0]);el.value=LS.get(p[1],'')||'';el.oninput=function(){LS.set(p[1],el.value);renderCandidates()}});
 
 /* ---------- demo data ---------- */
