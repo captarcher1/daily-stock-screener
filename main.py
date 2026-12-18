@@ -105,6 +105,7 @@ _SPREAD_COLS = [
     'Short_Delta', 'Short_Bid', 'Short_Ask', 'Short_Spread_Pct', 'Short_OI',
     'CS_Long_Bid', 'CS_Long_Ask', 'CS_Long_Spread_Pct', 'CS_Long_OI',
     'IV', 'Theta', 'Gamma', 'CS_Max_Contracts', 'Avg_Vol', 'SMA9',
+    'Relaxed_Note',     # pinned symbols only: rules this row misses (blank = meets every rule)
 ]
 _SHORT_RENAMES = {'Strike': 'Short_Strike', 'Delta': 'Short_Delta', 'Bid': 'Short_Bid',
                   'Ask': 'Short_Ask', 'Spread_Pct': 'Short_Spread_Pct', 'OI': 'Short_OI'}

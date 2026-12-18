@@ -62,7 +62,7 @@ pre.log{margin:0;max-height:300px;overflow:auto;background:var(--card2);border:1
 .ct{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card2);cursor:pointer}
 .ct:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ct input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent)}
-.ct .h{font-weight:700}.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}.kv b{color:var(--text);font-weight:600}
+.ct .h{font-weight:700}.rlx{color:var(--warn);margin:2px 0}.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}.kv b{color:var(--text);font-weight:600}
 .minews{border-top:1px dashed var(--border);padding-top:8px;display:grid;gap:6px}.minews a{color:var(--text);text-decoration:none;font-size:13px;display:block}.minews a:hover{text-decoration:underline}
 .empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px}
 .tray{position:sticky;bottom:10px;z-index:20;margin-top:12px;display:none}.tray.show{display:block}
@@ -609,12 +609,13 @@ function sortKey(kind,rows,t){var by=$('#fSort').value;
   var c=rows[0];return by==='pop'?-(1-(c.Delta||0)):-(c.Premium||0)}
 function newsCount(t){return ((S.results&&S.results.news&&S.results.news[t.ticker])||[]).length}
 function dl(v){return isNum(v)?v.toFixed(2):'–'}
-function pcsRow(k,t,r,chk){return '<label class="ct" title="Click the line to filter the news to '+esc(t.ticker)+'. Tick the box to select it for the tray."><input type="checkbox" data-k="'+esc(k)+'"'+chk+'><div><div class="h">'+esc(shortDate(r.Expiry))+' · '+num(r.Strike,2)+' / '+num(r.CS_Long_Strike,2)+' put spread <span class="muted small">'+r.DTE+' DTE</span></div>'
+function pcsRow(k,t,r,chk){return '<label class="ct" title="Click the line to filter the news to '+esc(t.ticker)+'. Tick the box to select it for the tray."><input type="checkbox" data-k="'+esc(k)+'"'+chk+'><div><div class="h">'+esc(shortDate(r.Expiry))+' · '+num(r.Strike,2)+' / '+num(r.CS_Long_Strike,2)+' put spread <span class="muted small">'+r.DTE+' DTE</span>'+(r.Relaxed_Note?' <span class="chip w" title="'+esc(r.Relaxed_Note)+'">Relaxed</span>':'')+'</div>'+relaxed(r)
   +'<div class="kv"><span>Credit <b>'+money(r.CS_Net_Credit)+'</b> <span class="small">(mid '+money(r.CS_Mid_Credit)+')</span></span><span>Max risk <b>'+money(r['CS_Max_Risk_$'],0)+'</b></span><span>ROR <b>'+pct(r.CS_Return_On_Risk_Pct)+'</b></span><span>POP <b>'+pct(r.CS_POP_Pct)+'</b></span>'
   +'<span>Breakeven <b>'+money(r.CS_Breakeven)+'</b> ('+pct(r.CS_Breakeven_Cushion_Pct)+' below)</span><span>Short Δ <b>'+dl(r.Delta)+'</b></span><span>Short OI <b>'+num(r.OI)+'</b></span><span>Long OI <b>'+num(r.CS_Long_OI)+'</b></span><span>Long bid/ask <b>'+money(r.CS_Long_Bid)+'/'+money(r.CS_Long_Ask)+'</b></span><span>Max contracts <b>'+num(r.CS_Max_Contracts)+'</b></span></div></div></label>'}
-function cspRow(k,t,r,chk){var ay=annYield(r);return '<label class="ct" title="Click the line to filter the news to '+esc(t.ticker)+'. Tick the box to select it for the tray."><input type="checkbox" data-k="'+esc(k)+'"'+chk+'><div><div class="h">'+esc(shortDate(r.Expiry))+' · '+num(r.Strike,2)+' put <span class="muted small">'+r.DTE+' DTE</span></div>'
+function cspRow(k,t,r,chk){var ay=annYield(r);return '<label class="ct" title="Click the line to filter the news to '+esc(t.ticker)+'. Tick the box to select it for the tray."><input type="checkbox" data-k="'+esc(k)+'"'+chk+'><div><div class="h">'+esc(shortDate(r.Expiry))+' · '+num(r.Strike,2)+' put <span class="muted small">'+r.DTE+' DTE</span>'+(r.Relaxed_Note?' <span class="chip w" title="'+esc(r.Relaxed_Note)+'">Relaxed</span>':'')+'</div>'+relaxed(r)
   +'<div class="kv"><span>Premium <b>'+money(r.Premium)+'</b></span><span>Bid/Ask <b>'+money(r.Bid)+'/'+money(r.Ask)+'</b></span><span>Δ <b>'+dl(r.Delta)+'</b></span><span>IV <b>'+(isNum(r.IV)?(r.IV*100).toFixed(0)+'%':'–')+'</b></span><span>OI <b>'+num(r.OI)+'</b></span><span>Spread <b>'+pct(r.Spread_Pct)+'</b></span>'
   +'<span>Collateral <b>'+money(r.CSP_Collateral,0)+'</b></span><span>Ann. yield <b>'+pct(ay)+'</b></span><span>Max contracts <b>'+num(r.CSP_Max_Contracts)+'</b></span></div></div></label>'}
+function relaxed(r){return r.Relaxed_Note?'<div class="small rlx">⚠ Relaxed: '+esc(r.Relaxed_Note)+'</div>':''}
 function rowKey(kind,t,r){return [kind,t.ticker,r.Expiry,r.Strike,r.CS_Long_Strike||''].join('|')}
 function tickerCard(kind,t,rows){
   var key=kind+':'+t.ticker,open=S.open[key]?' open':'',b=rows[0],h;

@@ -13,7 +13,7 @@ PowerShell on the Windows PC that holds the project.
 
 What gets pushed: the Python code, the dashboard (dashboard.html), batch
 files, tests, README.md, requirements.txt, .env.example, LICENSE, docs/ and
-current_state.md.
+project_state.md.
 What stays local: .env, .venv/, results/, logs/, news/, backup/, Archive/,
 generated xlsx/csv/log files, caches.
 
@@ -231,7 +231,7 @@ FILE CHECKLIST - WHAT SHOULD BE IN THE REPO
          test_market_clock_offline, test_enrich_offline, test_option_chain)
   [YES]  run_scheduler.bat, start_dashboard.bat, stop_dashboard.bat
   [YES]  requirements.txt, .env.example, .gitignore, LICENSE
-  [YES]  README.md, current_state.md, github-deploy-instructions.txt
+  [YES]  README.md, project_state.md, github-deploy-instructions.txt
   [YES]  docs/screenshots/ (images used by README.md)
 
   [NO ]  .env                          (real secrets)

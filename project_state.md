@@ -1,4 +1,4 @@
-# current_state.md — Daily Stock Screener savepoint
+# project_state.md — Daily Stock Screener savepoint
 
 **Saved:** 2026-11-28 ~16:00 ET (supersedes the 2026-11-27 savepoint)
 **Project folder:** `C:\Users\prana\OneDrive\Personal-Documents\My-Projects\outputs\trading\Daily_Stock_Screener`
@@ -27,9 +27,9 @@
 ## 3. Your to-do
 1. Run all three tests on your PC: `python test_stage1_offline.py` (65/0), `python test_pipeline_offline.py` (21/0), `python test_market_clock_offline.py` (52/0). On Windows first: `python -m pip install tzdata` if the clock test reports missing time zone data.
 2. When Yahoo clears: ONE `python benchmark_quotes.py --probe` (try a phone hotspot to test whether the block is IP-based; don't loop). Then the real benchmarks; tune `YAHOO_MAX_RPS` / `YAHOO_CHAIN_RPS`.
-3. Task Scheduler: weekday 9:00 AM trigger for `run_scheduler.bat` (Wake-the-PC option untested). Consider a weekend warm-up run with `MARKET_CLOSED_BEHAVIOR='warm_cache'` (set it back to 'stop' afterwards) to fill the sector cache (~36 min cold).
+3. Task Scheduler: DONE 2026-12-18 (task "Daily Stock Screener", see below). Consider a weekend warm-up run with `MARKET_CLOSED_BEHAVIOR='warm_cache'` (set it back to 'stop' afterwards) to fill the sector cache (~36 min cold).
 4. First live run: check log lines `type filter:`, `stage 1:`, "Holding the option phase until 09:45 ET", "Waited N min".
-5. Security: rotate the Finnhub key; redact `csp_screener_20260925.log` and `csp_screener_20261126.log` (key in plain text). Never share `.env`.
+5. Security: never share `.env`. (Finnhub key rotated 2026-12-18; the old key in the two old logs is now dead.)
 
 ## 4. Caveats (unverified)
 - Yahoo option-quote delay (maybe ~15 min); a 9:45 scan may show ~9:30 quotes. Compare bid/ask with your broker; consider 10:00.
@@ -39,7 +39,7 @@
 - yfinance upgrade could help with blocking (unverified); if you upgrade, rerun all tests.
 
 ## 5. Resume prompt
-> "Resume from current_state.md. Yahoo status: <cleared / still blocked>. Test results: <paste>."
+> "Resume from project_state.md. Yahoo status: <cleared / still blocked>. Test results: <paste>."
 
 ## 2026-11-29 update: UI redesign + news pager
 - News pager: top 5, "More (n)" adds 5, "Collapse" always paired (disabled at 5 shown; More disabled when all shown).
@@ -68,3 +68,14 @@
 ## 2026-11-30 - data/ folder
 - Excel output is now data/pcs_csp_screener Results_<yyyymmddhhmmss>.xlsx (new file every run); master CSV renamed data/master_screener_results.csv.
 - config: DATA_DIR (= OUTPUT_DIR), HISTORY_FILE updated.
+
+## 2026-12-18 - scheduler, SPX/SPY always shown, README
+- Task Scheduler: task "Daily Stock Screener", Mon-Fri 9:00 AM, runs run_scheduler.bat, Wake the PC = on, run only when logged on, start when available, 6 h limit, ignore a second start. Wake timers are enabled in the power plan (AC + DC). First run: Mon 2026-12-21. Old task "Test" (pointed at an old ai_trading project) could not be deleted without admin -> TODO for user.
+- Finnhub key rotated (user confirmed); removed as an open item.
+- SPX/SPY/XSP/SPXW always show strikes (config PINNED_ALWAYS_SHOW=True, PINNED_RELAXED_MAX_ROWS=3):
+  ignore the IV-rank gate; if no put meets every rule -> closest put per expiry (delta nearest the range, fewest misses, tightest bid-ask), up to 3; if puts but no spread -> relaxed spreads (long-leg OI/bid-ask/bid and ROR floor become preferences; fewest misses then best ROR). DTE window and widths never relaxed. Rows carry Relaxed_Note (Excel column; amber "Relaxed" chip + line on the dashboard).
+  Why: on 2026-12-18 SPY (IV rank 30.9) and SPX (33.9) were dropped by the 40-60 gate.
+- Files: scripts/config.py, filters.py (rules_missed, check_iv_rank), spreads.py (relaxed), screener.py (_make_row, _attach_spread, _pinned_fallback), main.py (Excel column), dashboard.html, README.md. Backups: backup/*_20261218.*
+- New test: test_scripts/test_pinned_offline.py (22/0). Other suites pass on defaults; with the current dashboard overrides (sector cap 5, delta 0.09-0.20) test_stage1 "sector cap: 3 ETF slots" fails as expected (test assumes 3).
+- README: UI-changes note (Look and feel), Screener Results position fixed, banner arrows, Start-button states, scheduled-task setup snippet, pinned rule + Relaxed_Note column.
+- Watch on the next live run: log lines "pinned symbol, scanning anyway" and "showing N closest contract(s)". Flag: relaxed rows can have thin long legs or ROR below 10% -- check fills at your broker.

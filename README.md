@@ -49,7 +49,7 @@ Finding a handful of decent bull put spreads by hand means opening thousands of 
 
 - 🔎 **Full-market scan** — NYSE, Nasdaq and NYSE American (pick the exchanges on the dashboard), narrowed by symbol type, price, volume, trend and earnings blackout, then a per-sector option scan. ETFs are included in their own `ETF` bucket.
 - ⚡ **Faster stage 1** — one Yahoo history download per symbol instead of several calls, a same-day cache (re-running with new settings re-downloads nothing), persistent sector/earnings/reject caches, and throttle protection (shared pacer, pause-and-backoff on HTTP 429, clean resume).
-- 📌 **Always-scanned symbols** — SPY, SPX, XSP and SPXW skip the stock filters and never use up a sector slot (option-level rules still apply).
+- 📌 **Always-shown symbols** — SPY, SPX, XSP and SPXW skip the stock filters and the IV-rank gate, never use up a sector slot, and always show strikes: when nothing meets every option rule, the closest contracts appear, flagged **Relaxed** with the rules they miss.
 - 🧮 **Spreads ranked by return on risk** — modeled probability of profit (N(d2)) as the tiebreaker; minimum credit is 10% of max risk.
 - 🛡️ **Guardrails** — strict long-leg liquidity, earnings-through-expiry check, sector cap, optional total ticker cap, provider health checks and a circuit breaker.
 - 📰 **News next to every candidate** — headlines attached to each ticker, also exported to CSV.
@@ -206,9 +206,22 @@ To change behavior, edit `config.py` (filters, `EXCHANGES`, news lookback, sizin
 
 - `PYTHON_EXE` is `.venv\Scripts\python.exe` inside the project folder (all three `.bat` files), and `PYTHONPATH` is cleared, so scheduled runs, the dashboard, the tests and the benchmark all use the same packages. Create it once with `uv venv .venv`, then `uv pip install --python .venv\Scripts\python.exe -r requirements.txt` (a uv venv has no pip). Pause OneDrive while installing: syncing inside `.venv` caused access-denied errors.
 - It verifies the packages `finnhub, yfinance, pandas, numpy, requests, openpyxl, dotenv` and the presence of `.env` before running.
-- **Recommended schedule:** a weekday trigger at **9:00 AM** local (Eastern) time. Stage 1 runs on the prior close; the option phase then waits until `OPTION_PHASE_NOT_BEFORE` (09:45 ET) and shows a countdown on the dashboard. The PC must be awake at 9:00 (Task Scheduler "Wake the computer to run this task" is a separate setting; untested here). On NYSE holidays and weekends the run stops at once (see `MARKET_CLOSED_BEHAVIOR`).
+- **Recommended schedule:** a weekday trigger at **9:00 AM** local (Eastern) time. Stage 1 runs on the prior close; the option phase then waits until `OPTION_PHASE_NOT_BEFORE` (09:45 ET) and shows a countdown on the dashboard. A task named **Daily Stock Screener** was created on 2026-12-18: Mon–Fri 9:00 AM, runs `run_scheduler.bat` from the project folder, **wakes the PC** from sleep, runs only while you are logged on (no stored password; a locked screen is fine, but after a reboot it waits for you to log in), starts late if a 9:00 run was missed, ignores a second start while one is running, and stops after 6 hours. Wake timers must be allowed in the Windows power plan (they are, on AC and battery). Waking from full shutdown or hibernate is not possible. To recreate it, see "Creating the scheduled task" below. On NYSE holidays and weekends the run stops at once (see `MARKET_CLOSED_BEHAVIOR`).
 - On Windows, time zone data needs `python -m pip install tzdata` (listed in `requirements.txt`).
 - Before the scan it starts the dashboard in the background if it is not already running (best effort). Windows Task Scheduler can end processes a task started once the task finishes, so for an always-available dashboard also add a Task Scheduler entry that runs `start_dashboard.bat` **At log on**. This behavior is untested here.
+
+**Creating the scheduled task** (PowerShell, from the project folder; no admin needed):
+
+```powershell
+$dir = (Get-Location).Path
+$action   = New-ScheduledTaskAction -Execute "$dir\run_scheduler.bat" -WorkingDirectory $dir
+$trigger  = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 9:00AM
+$settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 6) -MultipleInstances IgnoreNew
+$user     = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive
+Register-ScheduledTask -TaskName "Daily Stock Screener" -Action $action -Trigger $trigger -Settings $settings -Principal $user
+```
+
+Check it with `Get-ScheduledTaskInfo "Daily Stock Screener"` (NextRunTime). Check that wake timers are allowed with `powercfg /q SCHEME_CURRENT SUB_SLEEP RTCWAKE` (index 1 = Enable).
 
 ## 🖥️ Dashboard
 
@@ -236,7 +249,7 @@ stop_dashboard.bat           # stops the web server only; a running scan keeps g
 - Tickers and trade lines alternate background colours; hovering and keyboard focus highlight a row.
 
 ### Screener Results table 
-A collapsed card between Candidates and News. One row per final ticker: **Symbol, Name, Last Price, Change, Change %, Volume, Avg Vol (3M), Market Cap, 52-Week Range (with a position marker), Exchange, Analyst**.
+A collapsed card between the Scanner and Candidates. One row per final ticker: **Symbol, Name, Last Price, Change, Change %, Volume, Avg Vol (3M), Market Cap, 52-Week Range (with a position marker), Exchange, Analyst**.
 - **Meaning of the numbers:** price, change and volume are as of the live-price refresh at the start of the option phase (after the 09:45 ET wait), **not live**. Change = last price minus the previous day's close (blank if the live refresh failed). Volume is the partial day at that moment. Gains and losses carry ▲/▼ as well as colour.
 - **Analyst:** majority label (Buy / Hold / Sell) from the newest month of Finnhub counts, with the counts beside it and the exact split in the tooltip. ETFs and the always-scanned index symbols show **N/A**. This is third-party opinion, not advice.
 - **Dashes** mean the data was not available (for example ETF market cap).
@@ -248,14 +261,22 @@ A collapsed card between Candidates and News. One row per final ticker: **Symbol
 The ☰ menu has a **Documentation** item. It scrolls to a collapsed Documentation section at the bottom of the page and opens it. The section shows the whole `README.md`: each `##` heading is its own collapsible section (all collapsed at first); tap or click a title to open it, use the floating **▲ Collapse** button at the bottom of an open section to close it again, or **Expand all / Collapse all** at the top. Tables scroll sideways on a phone, and the README screenshots are served by the dashboard (`/docs-img/`). The text comes from `README.md` at request time (`/api/docs`), so editing the README updates it with no rebuild; it supports the Markdown the README itself uses (headings, lists, tables, code blocks, quotes, bold, italic, code, links, screenshots). It needs the dashboard server: opened straight from the file, the section explains that.
 
 ### Look and feel
+**UI changes, 2026-11-29 / 30:**
+- Header subtitle: "A rules-based configurable candidates scanner for put credit spreads and cash-secured puts".
+- Section order: How it works → Scanner → **Screener Results** (renamed from "Ticker snapshot", moved above Candidates) → Candidates → News → Settings → Help → About → Documentation. The ☰ menu follows the same order.
+- Phase progress chips in the Scanner have icons and flow arrows between the steps.
+- Settings groups are ordered **Stock filters, Scope and counts, Spread rules, Option filters, Position sizing**.
+- Candidate lines for SPX/SPY/XSP/SPXW that bend a rule carry an amber **Relaxed** chip and a line naming the rules missed (see "Always scanned" under How a scan works).
+- Backups of earlier page versions: `backup/dashboard_20261129_preredesign.html`, `backup/dashboard_20261130.html`.
+
 Light theme: plain white with a cool blue accent. Dark theme: slate with a soft blue accent. Fonts are the system font stack (no web fonts, so the page stays self-contained); numbers use tabular figures. Buttons, cards, rows, funnel bars, progress steps and news cards respond to hover and keyboard focus; motion switches off when the system asks for reduced motion.
 
 ### Page behavior notes
-- **Start scan** greys out and reads "Running…" while a scan is in progress (including scans started by the scheduler).
+- **Start scan** greys out and reads "⌛ Running…" (with a turning hourglass) while a scan is in progress, including scans started by the scheduler; the status pill in the header shows the hourglass too. When a scan you watched finishes, the button reads "✔ Done · scan again" for about 15 seconds, then returns to "▶ Start scan".
 - The Scanner heading shows a one-line summary of the active scan settings (credit %, per-sector scan and keep counts, ticker cap, DTE, delta, IV rank, width, credit basis).
 - **Live log** (green, bold, above the metric cards) shows the latest log line at all times; open it for the last 15 lines.
 - A floating **Top** button appears after a short scroll and returns to the top of the page.
-- A banner above the Scanner rotates through 100 facts, quotes and sayings every 5 seconds (click for the next one). They are from general knowledge, not independently verified; "often attributed" marks an uncertain attribution.
+- A banner above the Scanner rotates through 100 facts, quotes and sayings every 5 seconds. Click it or the **›** arrow for the next one, **‹** for the previous one. They are from general knowledge, not independently verified; "often attributed" marks an uncertain attribution.
 
 ### Settings you can change from the page
 
@@ -293,6 +314,12 @@ Stage 1 (stock-level; STAGE1_BACKEND = 'yahoo_history'):
 
 Always scanned: SPY, SPX (^SPX), XSP (^XSP) and SPXW (shares the ^SPX chain). They skip stage 1 and are not
     counted in the pre-cap or the final sector/ticker caps.
+    They always show strikes (PINNED_ALWAYS_SHOW = True): they ignore the IV-rank gate, and if the
+    normal option rules find no put (or no spread) the closest contracts are shown instead:
+    up to PINNED_RELAXED_MAX_ROWS (3) puts, one per expiry, delta nearest 0.15-0.30, then fewest
+    rules missed; each gets the spread missing the fewest long-leg/ROR rules, then the best ROR.
+    The 14-45 DTE window and $5-$25 widths are never relaxed. Such rows have a Relaxed_Note
+    (Excel column, amber "Relaxed" chip on the dashboard) listing every rule they miss.
 
 Market clock (config-only): the NYSE calendar is checked first (weekends, the 10 NYSE holidays computed from
     the rules, plus EXTRA_MARKET_CLOSED_DATES). Closed day: 'stop' ends the run before any Yahoo call (default),
@@ -398,6 +425,7 @@ Dated files use `YYYYMMDD` unless noted:
 |--------|-------------|
 | Ticker | Stock symbol |
 | Sector | Finnhub industry classification |
+| Relaxed_Note | Pinned symbols (SPX/SPY/XSP/SPXW) only: every rule this row misses, e.g. `IV rank 31 (rule 40-60); long leg OI 400 < 1,000`. Blank = meets every rule. |
 | Price | Current stock price |
 | SMA9 | 9-day simple moving average |
 | Avg_Vol | 30-day average daily share volume |
@@ -496,6 +524,7 @@ Environment variables (`.env`): `FINNHUB_API_KEY`, `DASHBOARD_TOKEN`, `NOTIFY_EM
 | `ALLOWED_SYMBOL_TYPES` | Common Stock, ADR, REIT, MLP, ETP, `''` | Finnhub types kept; `[]` disables the type filter |
 | `ETF_TYPES` / `ETF_SECTOR_LABEL` | `['ETP']` / `'ETF'` | ETFs skip the earnings check and form their own sector bucket |
 | `PINNED_SYMBOLS` / `PINNED_DATA_SYMBOLS` | SPY, SPX, XSP, SPXW / `^SPX`, `^XSP` | Always scanned, outside every cap |
+| `PINNED_ALWAYS_SHOW` / `PINNED_RELAXED_MAX_ROWS` | `True` / `3` | Pinned symbols ignore IV rank and fall back to the closest (flagged) contracts |
 | `YAHOO_WORKERS` / `YAHOO_MAX_RPS` | 4 / 3.0 | Parallel downloads and target requests per second (halves after a 429) |
 | `YAHOO_CHAIN_RPS` | 3.0 | Same, for option-chain requests only (tune after the benchmark; a 429 slows both) |
 | `YAHOO_BATCH_SIZE` | 150 | Symbols per batch; the cache is checkpointed after every batch |

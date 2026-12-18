@@ -86,7 +86,8 @@ def probability_of_profit(spot: float, breakeven: float, dte: float, iv: float,
 def find_best_spread(
     short_put: Dict,
     option_chain_entry: Dict,
-    stats: Optional[Counter] = None
+    stats: Optional[Counter] = None,
+    relaxed: bool = False
 ) -> Optional[Dict]:
     """
     For a qualifying short PUT, find the best long PUT to form a bull put credit spread.
@@ -98,6 +99,11 @@ def find_best_spread(
             Expiry bucket dict with an 'options' list (all contracts at that expiry).
         stats:
             Optional Counter; rejected long-leg candidates are tallied by reason.
+        relaxed:
+            True for pinned symbols (SPX/SPY...) when no strict spread exists: the long-leg
+            liquidity rules and the minimum return on risk become preferences instead of
+            gates. Width and a positive credit are still required. The spread missing the
+            fewest rules wins, then the best return on risk; its misses are in 'rules_missed'.
 
     Returns:
         Dict with spread metrics, or None if no valid spread exists.
@@ -136,7 +142,7 @@ def find_best_spread(
         stats['spread_no_long_candidates'] += 1
         return None
 
-    best_spread, best_score = None, -1.0
+    best_spread, best_score = None, (-99, -1.0)   # (minus rules missed, return on risk)
 
     for long_opt in candidate_longs:
         long_strike = float(long_opt['strikePrice'])
@@ -153,15 +159,23 @@ def find_best_spread(
         # Strict long-leg liquidity
         long_mid = (long_bid + long_ask) / 2 if (long_bid and long_ask) else long_ask
         long_spread_pct = ((long_ask - long_bid) / long_mid) if long_mid > 0 else 1.0
+        # In relaxed mode a failed rule is noted instead of rejecting the leg
+        missed = []
         if LONG_LEG_REQUIRE_BID and long_bid <= 0:
-            stats['spread_leg_rej_no_bid'] += 1
-            continue
+            if not relaxed:
+                stats['spread_leg_rej_no_bid'] += 1
+                continue
+            missed.append("long leg bid 0")
         if long_oi < LONG_LEG_MIN_OI:
-            stats['spread_leg_rej_open_interest'] += 1
-            continue
+            if not relaxed:
+                stats['spread_leg_rej_open_interest'] += 1
+                continue
+            missed.append(f"long leg OI {long_oi:,} < {LONG_LEG_MIN_OI:,}")
         if long_spread_pct > LONG_LEG_MAX_BID_ASK_PCT:
-            stats['spread_leg_rej_bid_ask_wide'] += 1
-            continue
+            if not relaxed:
+                stats['spread_leg_rej_bid_ask_wide'] += 1
+                continue
+            missed.append(f"long leg bid-ask {long_spread_pct * 100:.0f}% > {LONG_LEG_MAX_BID_ASK_PCT * 100:.0f}%")
 
         # Credit on the configured basis (natural = short bid - long ask)
         mid_credit = round(short_mid - long_mid, 2)
@@ -172,11 +186,14 @@ def find_best_spread(
             continue
 
         credit_pct = round(net_credit / width, 4)
+        ror = net_credit / max_risk          # return on risk
         if net_credit < MIN_SPREAD_RETURN_ON_RISK * max_risk - 1e-9:
-            stats['spread_leg_rej_return_below_min'] += 1
-            continue
+            if not relaxed:
+                stats['spread_leg_rej_return_below_min'] += 1
+                continue
+            missed.append(f"ROR {ror * 100:.1f}% < {MIN_SPREAD_RETURN_ON_RISK * 100:.0f}%")
 
-        score = net_credit / max_risk        # return on risk
+        score = (-len(missed), ror)          # strict mode: missed is empty, so this ranks by ROR only
         if score > best_score:
             best_score  = score
             best_spread = {
@@ -188,12 +205,13 @@ def find_best_spread(
                 'max_risk':           round(max_risk * 100, 2),   # per-contract $
                 'breakeven':          round(short_strike - net_credit, 2),
                 'credit_pct':         round(credit_pct * 100, 1),
-                'reward_risk':        round(score, 3),
-                'return_on_risk_pct': round(score * 100, 1),
+                'reward_risk':        round(ror, 3),
+                'return_on_risk_pct': round(ror * 100, 1),
                 'long_bid':           round(long_bid, 2),
                 'long_ask':           round(long_ask, 2),
                 'long_spread_pct':    round(long_spread_pct * 100, 1),
                 'long_oi':            long_oi,
+                'rules_missed':       missed,
             }
 
     if best_spread:

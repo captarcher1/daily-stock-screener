@@ -82,6 +82,7 @@ from typing import Dict, List, Optional, Tuple
 from config import (
     EXCHANGES,
     MIN_DTE, MAX_DTE,
+    DELTA_MIN, DELTA_MAX,
     NEWS_DIR,
     MAX_SECTOR_CONCENTRATION, SECTOR_PRESCAN_TOP_N, MAX_FINAL_TICKERS,
     ACCOUNT_SIZE, MAX_RISK_PCT,
@@ -110,6 +111,7 @@ from filters import (
     compute_sma,
     is_bullish_trend,
     passes_option_filters,
+    rules_missed,
     compute_max_contracts
 )
 from spreads import find_best_spread, probability_of_profit
@@ -320,17 +322,25 @@ def _screen_options(stock: Dict, stats: Optional[Counter] = None) -> Tuple[List[
     else:
         iv_rank = None
 
-    if not passes_iv_rank_filter(iv_rank):
+    # Pinned symbols (SPX/SPY...) always show strikes: they ignore the IV-rank gate
+    always_show = bool(stock.get('pinned')) and getattr(config, 'PINNED_ALWAYS_SHOW', True)
+    iv_ok = passes_iv_rank_filter(iv_rank)
+    if not iv_ok and not always_show:
         stats['iv_rank_unavailable' if iv_rank is None else 'iv_rank_out_of_range'] += 1
         logger.info(
             f"{ticker}: IV rank {iv_rank} outside [{IV_RANK_MIN}, {IV_RANK_MAX}] -- skipping"
         )
         return [], True
-    stats['iv_rank_pass'] += 1
+    if iv_ok:
+        stats['iv_rank_pass'] += 1
+        logger.info(f"{ticker}: IV rank={iv_rank}  ATM IV={atm_iv:.1%}")
+    else:
+        stats['iv_rank_waived_pinned'] += 1
+        logger.info(f"{ticker}: IV rank {iv_rank} outside [{IV_RANK_MIN}, {IV_RANK_MAX}] -- "
+                    f"pinned symbol, scanning anyway (rows flagged Relaxed)")
 
-    logger.info(f"{ticker}: IV rank={iv_rank}  ATM IV={atm_iv:.1%}")
-
-    # Stage 3: Option-level scanning
+    # Expiries inside the DTE window (this window is never relaxed)
+    window = []                                   # (expiry bucket, 'YYYY-MM-DD', days out)
     for expiry_bucket in chain:
         expiry_str = expiry_bucket.get('expirationDate', '')
         if not expiry_str:
@@ -350,9 +360,12 @@ def _screen_options(stock: Dict, stats: Optional[Counter] = None) -> Tuple[List[
         if any(d <= expiry_str for d in earnings):
             stats['expiry_spans_earnings'] += 1
             continue
+        window.append((expiry_bucket, expiry_str, days_out))
 
+    # Stage 3: Option-level scanning (strict rules)
+    for expiry_bucket, expiry_str, days_out in window:
         for option in expiry_bucket.get('options', []):
-            opt_passes, metrics = passes_option_filters(option, iv_rank)
+            opt_passes, metrics = passes_option_filters(option, iv_rank, check_iv_rank=not always_show)
             if not opt_passes:
                 reason = metrics.get('reject_reason')
                 if reason and reason != 'not_put':
@@ -360,35 +373,7 @@ def _screen_options(stock: Dict, stats: Optional[Counter] = None) -> Tuple[List[
                 continue
             stats['contracts_qualified'] += 1
 
-            # Stage 5: CSP position sizing
-            # Cash secured put collateral = strike price x 100 per contract
-            csp_collateral    = (metrics['strike'] or 0) * 100
-            csp_max_contracts = compute_max_contracts(csp_collateral)
-
-            row = {
-                'Ticker':            ticker,
-                'Sector':            sector,
-                'Next_Earnings':     earnings[0] if earnings else '',
-                'Price':             round(price, 2),
-                'SMA9':              sma,
-                'Avg_Vol':           int(avg_vol),
-                'IV_Rank':           iv_rank,
-                'Expiry':            expiry_str,
-                'DTE':               days_out,
-                'Strike':            metrics['strike'],
-                'Delta':             metrics['delta'],
-                'Theta':             metrics['theta'],
-                'Gamma':             metrics['gamma'],
-                'IV':                metrics['iv'],
-                'OI':                metrics['oi'],
-                'Bid':               metrics['bid'],
-                'Ask':               metrics['ask'],
-                'Premium':           metrics['premium'],
-                'Spread_Pct':        metrics['spread_pct'],
-                'CSP_Collateral':    csp_collateral,
-                'CSP_Max_Contracts': csp_max_contracts,
-            }
-
+            row = _make_row(stock, iv_rank, expiry_str, days_out, metrics)
             # Stage 4: Credit spread analysis
             spread = find_best_spread(
                 short_put={'strike': metrics['strike'], 'premium': metrics['premium'],
@@ -398,33 +383,153 @@ def _screen_options(stock: Dict, stats: Optional[Counter] = None) -> Tuple[List[
             )
             if spread:
                 stats['spreads_found'] += 1
-                spread_collateral    = spread['max_risk']
-                spread_max_contracts = compute_max_contracts(spread_collateral)
-
-                row['CS_Long_Strike']   = spread['long_strike']
-                row['CS_Width']         = spread['width']
-                row['CS_Net_Credit']    = spread['net_credit']
-                row['CS_Max_Risk_$']    = spread['max_risk']
-                row['CS_Breakeven']     = spread['breakeven']
-                row['CS_Credit_Pct']    = spread['credit_pct']
-                row['CS_Reward_Risk']   = spread['reward_risk']
-                row['CS_Long_OI']       = spread['long_oi']
-                row['CS_Max_Contracts'] = spread_max_contracts
-
-                # Return on risk, probability of profit and cushion (see spreads.py)
-                pop = probability_of_profit(price, spread['breakeven'], days_out, metrics['iv'])
-                row['CS_Mid_Credit']             = spread['mid_credit']
-                row['CS_Return_On_Risk_Pct']     = spread['return_on_risk_pct']
-                row['CS_POP_Pct']                = round(pop * 100, 1) if pop is not None else None
-                row['CS_Prob_OTM_Pct']           = round((1 - metrics['delta']) * 100, 1)
-                row['CS_Breakeven_Cushion_Pct']  = round((price - spread['breakeven']) / price * 100, 1)
-                row['CS_Long_Bid']               = spread['long_bid']
-                row['CS_Long_Ask']               = spread['long_ask']
-                row['CS_Long_Spread_Pct']        = spread['long_spread_pct']
-
+                _attach_spread(row, spread, price, days_out, metrics)
             results.append(row)
 
+    if always_show:
+        results = _pinned_fallback(stock, iv_rank, window, results, stats)
+        if not iv_ok:                              # every pinned row ignored the IV-rank gate
+            rule = f"IV rank {iv_rank if iv_rank is not None else 'n/a'} (rule {IV_RANK_MIN}-{IV_RANK_MAX})"
+            for row in results:
+                _note(row, [rule], first=True)
+
     return results, True
+
+
+def _make_row(stock: Dict, iv_rank, expiry_str: str, days_out: int, metrics: Dict) -> Dict:
+    """One result row for a short put (CSP view). Spread columns are added by _attach_spread."""
+    earnings = stock.get('earnings', [])
+    # Stage 5: CSP position sizing
+    # Cash secured put collateral = strike price x 100 per contract
+    csp_collateral = (metrics['strike'] or 0) * 100
+    return {
+        'Ticker':            stock['symbol'],
+        'Sector':            stock.get('sector', 'Unknown'),
+        'Relaxed_Note':      '',        # filled only for pinned rows that bend a rule
+        'Next_Earnings':     earnings[0] if earnings else '',
+        'Price':             round(stock['price'], 2),
+        'SMA9':              stock['sma'],
+        'Avg_Vol':           int(stock['avg_vol']),
+        'IV_Rank':           iv_rank,
+        'Expiry':            expiry_str,
+        'DTE':               days_out,
+        'Strike':            metrics['strike'],
+        'Delta':             metrics['delta'],
+        'Theta':             metrics['theta'],
+        'Gamma':             metrics['gamma'],
+        'IV':                metrics['iv'],
+        'OI':                metrics['oi'],
+        'Bid':               metrics['bid'],
+        'Ask':               metrics['ask'],
+        'Premium':           metrics['premium'],
+        'Spread_Pct':        metrics['spread_pct'],
+        'CSP_Collateral':    csp_collateral,
+        'CSP_Max_Contracts': compute_max_contracts(csp_collateral),
+    }
+
+
+def _attach_spread(row: Dict, spread: Dict, price: float, days_out: int, metrics: Dict) -> None:
+    """Add the bull put spread columns (and spread position sizing) to a row."""
+    row['CS_Long_Strike']   = spread['long_strike']
+    row['CS_Width']         = spread['width']
+    row['CS_Net_Credit']    = spread['net_credit']
+    row['CS_Max_Risk_$']    = spread['max_risk']
+    row['CS_Breakeven']     = spread['breakeven']
+    row['CS_Credit_Pct']    = spread['credit_pct']
+    row['CS_Reward_Risk']   = spread['reward_risk']
+    row['CS_Long_OI']       = spread['long_oi']
+    row['CS_Max_Contracts'] = compute_max_contracts(spread['max_risk'])
+
+    # Return on risk, probability of profit and cushion (see spreads.py)
+    pop = probability_of_profit(price, spread['breakeven'], days_out, metrics['iv'])
+    row['CS_Mid_Credit']             = spread['mid_credit']
+    row['CS_Return_On_Risk_Pct']     = spread['return_on_risk_pct']
+    row['CS_POP_Pct']                = round(pop * 100, 1) if pop is not None else None
+    row['CS_Prob_OTM_Pct']           = round((1 - metrics['delta']) * 100, 1)
+    row['CS_Breakeven_Cushion_Pct']  = round((price - spread['breakeven']) / price * 100, 1)
+    row['CS_Long_Bid']               = spread['long_bid']
+    row['CS_Long_Ask']               = spread['long_ask']
+    row['CS_Long_Spread_Pct']        = spread['long_spread_pct']
+
+
+def _note(row: Dict, notes: List[str], first: bool = False) -> None:
+    """Add rule-miss notes to a row's Relaxed_Note ('; '-separated)."""
+    if not notes:
+        return
+    old = [n for n in (row.get('Relaxed_Note') or '').split('; ') if n]
+    row['Relaxed_Note'] = '; '.join(notes + old if first else old + notes)
+
+
+def _delta_gap(delta: float) -> float:
+    """How far a delta is outside DELTA_MIN-DELTA_MAX (0 when inside)."""
+    return max(DELTA_MIN - delta, delta - DELTA_MAX, 0.0)
+
+
+def _pinned_fallback(stock: Dict, iv_rank, window: List, rows: List[Dict], stats: Counter) -> List[Dict]:
+    """
+    Pinned symbols always show a put and a spread. Called after the strict scan:
+      - no strict put   -> the closest puts (one per expiry, delta nearest the range, fewest
+                           rules missed, tightest bid-ask), up to PINNED_RELAXED_MAX_ROWS,
+                           each with the best relaxed spread;
+      - puts but no spread -> a relaxed spread is attached to the best strict puts (up to the
+                           same count).
+    Relaxed rows say in Relaxed_Note which rules they miss.
+    """
+    n_max   = max(1, int(getattr(config, 'PINNED_RELAXED_MAX_ROWS', 3)))
+    ticker  = stock['symbol']
+    price   = stock['price']
+    buckets = {exp: (bucket, dte) for bucket, exp, dte in window}
+
+    def relaxed_spread(row, metrics):
+        bucket, dte = buckets[row['Expiry']]
+        spread = find_best_spread(
+            short_put={'strike': metrics['strike'], 'premium': metrics['premium'], 'bid': metrics['bid']},
+            option_chain_entry=bucket, stats=Counter(), relaxed=True)
+        if spread:
+            _attach_spread(row, spread, price, dte, metrics)
+            _note(row, spread['rules_missed'])
+        return spread
+
+    if not rows:
+        # Closest put per expiry: delta nearest the range, then fewest misses, then tightest bid-ask
+        best = {}
+        for bucket, exp, dte in window:
+            for option in bucket.get('options', []):
+                _, m = passes_option_filters(option, iv_rank, check_iv_rank=False)
+                if option.get('type') != 'PUT' or not m.get('bid_valid') or m['premium'] <= 0 or m['delta'] <= 0:
+                    continue
+                key = (_delta_gap(m['delta']), len(rules_missed(m)), m['spread_pct'])
+                if exp not in best or key < best[exp][0]:
+                    best[exp] = (key, dte, m)
+        picks = sorted(best.items(), key=lambda kv: kv[1][0])[:n_max]
+        for exp, (_, dte, m) in picks:
+            row = _make_row(stock, iv_rank, exp, dte, m)
+            _note(row, rules_missed(m))
+            relaxed_spread(row, m)
+            rows.append(row)
+        stats['pinned_relaxed_puts'] += len(picks)
+        logger.info(f"{ticker}: no put met every rule -- showing {len(picks)} closest contract(s), "
+                    f"flagged Relaxed")
+        if not picks:
+            logger.warning(f"{ticker}: no quoted put inside the {MIN_DTE}-{MAX_DTE} DTE window")
+        return rows
+
+    if any(r.get('CS_Net_Credit') is not None for r in rows):
+        return rows                                       # strict spreads exist: nothing to do
+
+    # Strict puts but no strict spread: try relaxed spreads on the best puts (delta-centered)
+    added = 0
+    mid_delta = (DELTA_MIN + DELTA_MAX) / 2
+    for row in sorted(rows, key=lambda r: abs(r['Delta'] - mid_delta)):
+        metrics = {'strike': row['Strike'], 'premium': row['Premium'], 'bid': row['Bid'],
+                   'iv': row['IV'], 'delta': row['Delta']}
+        if relaxed_spread(row, metrics):
+            added += 1
+            if added >= n_max:
+                break
+    stats['pinned_relaxed_spreads'] += added
+    logger.info(f"{ticker}: no spread met every rule -- added {added} relaxed spread(s)")
+    return rows
 
 
 # ==============================================================================

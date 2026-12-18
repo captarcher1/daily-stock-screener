@@ -79,6 +79,15 @@ ETF_SECTOR_LABEL     = 'ETF'
 PINNED_SYMBOLS       = ['SPY', 'SPX', 'XSP', 'SPXW']
 PINNED_DATA_SYMBOLS  = {'SPX': '^SPX', 'XSP': '^XSP', 'SPXW': '^SPX'}
 
+# Pinned symbols always show strikes (added 2026-12-18):
+#   - they ignore the IV-rank gate (rows are flagged when IV rank is outside the range);
+#   - if the normal option rules find no put, or no spread, the closest contracts are shown
+#     instead (delta nearest the range, fewest rules missed, then best return on risk).
+# Every such row carries a Relaxed_Note naming the rules it misses. The DTE window and the
+# spread widths are never relaxed. False = pinned symbols follow every rule (old behavior).
+PINNED_ALWAYS_SHOW      = True
+PINNED_RELAXED_MAX_ROWS = 3     # closest contracts shown per pinned symbol when nothing qualifies
+
 
 # ─── Stock-Level Screening Criteria ───────────────────────────────────────────
 

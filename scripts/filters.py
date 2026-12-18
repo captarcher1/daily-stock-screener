@@ -308,7 +308,32 @@ def compute_max_contracts(collateral_per_contract: float) -> int:
 # OPTION-LEVEL FILTERS
 # ==============================================================================
 
-def passes_option_filters(option: dict, iv_rank: Optional[float]) -> Tuple[bool, dict]:
+def rules_missed(metrics: dict) -> list:
+    """
+    Every option-level rule a contract misses, as short readable notes (for relaxed rows).
+    Uses the metrics dict from passes_option_filters (spread_pct there is already in percent).
+    """
+    out   = []
+    delta = metrics.get('delta') or 0
+    theta = metrics.get('theta') or 0
+    gamma = metrics.get('gamma') or 0
+    oi    = metrics.get('oi') or 0
+    sp    = metrics.get('spread_pct') or 0
+    if not DELTA_MIN <= delta <= DELTA_MAX:
+        out.append(f"delta {delta:.2f} (rule {DELTA_MIN:.2f}-{DELTA_MAX:.2f})")
+    if theta < THETA_MIN:
+        out.append(f"theta {theta:.3f} < {THETA_MIN}")
+    if gamma > GAMMA_MAX:
+        out.append(f"gamma {gamma:.3f} > {GAMMA_MAX}")
+    if oi < MIN_OPEN_INTEREST:
+        out.append(f"OI {oi:,} < {MIN_OPEN_INTEREST:,}")
+    if sp > MAX_BID_ASK_SPREAD_PCT * 100:
+        out.append(f"bid-ask {sp:.0f}% > {MAX_BID_ASK_SPREAD_PCT * 100:.0f}%")
+    return out
+
+
+def passes_option_filters(option: dict, iv_rank: Optional[float],
+                          check_iv_rank: bool = True) -> Tuple[bool, dict]:
     """
     Evaluate a single PUT contract against all option-level criteria.
 
@@ -326,6 +351,7 @@ def passes_option_filters(option: dict, iv_rank: Optional[float]) -> Tuple[bool,
     Args:
         option  : Single option contract dict (normalized chain from fetchers.fetch_option_chain).
         iv_rank : Pre-computed IV rank for the underlying stock.
+        check_iv_rank : False for pinned symbols (SPX/SPY...), which ignore the IV-rank gate.
 
     Returns:
         Tuple of (passes: bool, metrics: dict).
@@ -384,7 +410,7 @@ def passes_option_filters(option: dict, iv_rank: Optional[float]) -> Tuple[bool,
     elif gamma > GAMMA_MAX:                       reason = 'gamma_high'
     elif oi < MIN_OPEN_INTEREST:                  reason = 'open_interest_low'
     elif spread_pct > MAX_BID_ASK_SPREAD_PCT:     reason = 'bid_ask_wide'
-    elif not passes_iv_rank_filter(iv_rank):      reason = 'iv_rank'
+    elif check_iv_rank and not passes_iv_rank_filter(iv_rank):   reason = 'iv_rank'   # pinned: off
     else:                                         reason = None
 
     metrics['reject_reason'] = reason
